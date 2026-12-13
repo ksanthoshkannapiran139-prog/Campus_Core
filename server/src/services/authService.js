@@ -50,42 +50,69 @@ export async function rotateRefreshToken(token) {
     throw new AppError('Refresh session is missing', 401, 'UNAUTHENTICATED');
   }
 
+  const now = new Date();
   const tokenHash = hashToken(token);
-  const record = await RefreshToken.findOne({ tokenHash, revokedAt: null }).populate('user');
-
-  if (!record || record.expiresAt <= new Date()) {
-    throw new AppError('Refresh session is invalid or expired', 401, 'UNAUTHENTICATED');
-  }
-
-  if (!record.user || !record.user.isActive) {
-    throw new AppError('User account is unavailable', 401, 'UNAUTHENTICATED');
-  }
-
   const newRefreshToken = createRefreshToken();
   const newTokenHash = hashToken(newRefreshToken);
 
-  record.revokedAt = new Date();
-  record.replacedByTokenHash = newTokenHash;
-  await record.save();
+  const claimed = await RefreshToken.findOneAndUpdate(
+    { tokenHash, revokedAt: null, expiresAt: { $gt: now } },
+    { $set: { revokedAt: now, replacedByTokenHash: newTokenHash } },
+    { new: false }
+  ).populate('user');
+
+  if (!claimed) {
+    const existing = await RefreshToken.findOne({ tokenHash });
+
+    if (existing?.revokedAt) {
+      await RefreshToken.updateMany(
+        { family: existing.family, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+    } else if (existing && existing.expiresAt <= now) {
+      await RefreshToken.updateOne(
+        { _id: existing._id, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+    }
+
+    throw new AppError('Refresh session is invalid or expired', 401, 'UNAUTHENTICATED');
+  }
+
+  if (!claimed.user || !claimed.user.isActive) {
+    await RefreshToken.updateMany(
+      { family: claimed.family, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+    throw new AppError('User account is unavailable', 401, 'UNAUTHENTICATED');
+  }
 
   await RefreshToken.create({
-    user: record.user._id,
+    user: claimed.user._id,
     tokenHash: newTokenHash,
     expiresAt: getRefreshExpiry(),
-    family: record.family
+    family: claimed.family
   });
 
   return {
-    user: toSafeUser(record.user),
-    accessToken: createAccessToken(record.user),
+    user: toSafeUser(claimed.user),
+    accessToken: createAccessToken(claimed.user),
     refreshToken: newRefreshToken
   };
 }
 
 export async function revokeRefreshToken(token) {
   if (!token) return;
-  await RefreshToken.updateMany(
+  const now = new Date();
+  const record = await RefreshToken.findOneAndUpdate(
     { tokenHash: hashToken(token), revokedAt: null },
-    { $set: { revokedAt: new Date() } }
+    { $set: { revokedAt: now } }
   );
+
+  if (record) {
+    await RefreshToken.updateMany(
+      { family: record.family, revokedAt: null },
+      { $set: { revokedAt: now } }
+    );
+  }
 }

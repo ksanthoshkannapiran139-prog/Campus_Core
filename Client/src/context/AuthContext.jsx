@@ -1,46 +1,73 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import * as authService from '../services/authService.js';
-import { setAccessToken } from '../services/apiClient.js';
+import { setAccessToken, setAuthHandlers } from '../services/apiClient.js';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const sessionVersionRef = useRef(0);
 
   useEffect(() => {
     let active = true;
+    const version = ++sessionVersionRef.current;
+
+    const cleanupHandlers = setAuthHandlers({
+      onSessionRefreshed: (session) => {
+        if (active && sessionVersionRef.current === version && session?.user) {
+          setUser(session.user);
+        }
+      },
+      onAuthFailure: () => {
+        if (active && sessionVersionRef.current === version) {
+          setAccessToken(null);
+          setUser(null);
+        }
+      }
+    });
 
     async function restoreSession() {
       try {
         const session = await authService.refreshSession();
+        if (!active || sessionVersionRef.current !== version) return;
         setAccessToken(session.accessToken);
-        if (active) setUser(session.user);
+        setUser(session.user);
       } catch {
+        if (!active || sessionVersionRef.current !== version) return;
         setAccessToken(null);
-        if (active) setUser(null);
+        setUser(null);
       } finally {
-        if (active) setLoading(false);
+        if (active && sessionVersionRef.current === version) {
+          setLoading(false);
+        }
       }
     }
 
     restoreSession();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      cleanupHandlers();
+    };
   }, []);
 
   async function login(email, password) {
+    sessionVersionRef.current += 1;
     const session = await authService.login(email, password);
     setAccessToken(session.accessToken);
     setUser(session.user);
+    setLoading(false);
     return session.user;
   }
 
   async function logout() {
+    sessionVersionRef.current += 1;
     try {
       await authService.logout();
     } finally {
       setAccessToken(null);
       setUser(null);
+      setLoading(false);
     }
   }
 

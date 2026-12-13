@@ -8,6 +8,6 @@ export async function connectDatabase() {
   }
 
   mongoose.set('strictQuery', true);
-  await mongoose.connect(mongoUri);
+  await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 });
   console.log(`MongoDB connected: ${mongoose.connection.host}/${mongoose.connection.name}`);
 }

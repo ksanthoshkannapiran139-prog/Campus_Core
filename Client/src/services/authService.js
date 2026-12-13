@@ -1,13 +1,12 @@
-import { apiClient } from './apiClient.js';
+import { apiClient, requestSessionRefresh } from './apiClient.js';
 
 export async function login(email, password) {
   const response = await apiClient.post('/auth/login', { email, password });
   return response.data.data;
 }
 
-export async function refreshSession() {
-  const response = await apiClient.post('/auth/refresh');
-  return response.data.data;
+export function refreshSession() {
+  return requestSessionRefresh();
 }
 
 export async function logout() {

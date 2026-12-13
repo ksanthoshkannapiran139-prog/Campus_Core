@@ -1,8 +1,8 @@
-import { useParams } from 'react-router-dom';
 import { Activity, Building2, GraduationCap, Users } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const roleTitles = {
-  'super-admin': 'Super Administrator overview',
+  super_admin: 'Super Administrator overview',
   admin: 'College administration overview',
   principal: 'Principal overview',
   hod: 'Department overview',
@@ -12,7 +12,7 @@ const roleTitles = {
 };
 
 const roleCards = {
-  'super-admin': ['College administration', 'User management', 'System overview', 'Audit logs'],
+  super_admin: ['College administration', 'User management', 'System overview', 'Audit logs'],
   admin: ['College operations', 'Departments', 'Users', 'Recent activity'],
   principal: ['College performance', 'Department summaries', 'Attendance', 'Examinations'],
   hod: ['Department students', 'Faculty', 'Department attendance', 'Subject performance'],
@@ -22,7 +22,8 @@ const roleCards = {
 };
 
 export function DashboardPage() {
-  const { role } = useParams();
+  const { user } = useAuth();
+  const role = user?.role;
   const title = roleTitles[role] || 'Campus overview';
   const cards = roleCards[role] || [];
 
