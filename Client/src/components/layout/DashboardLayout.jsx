@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Bell, Search } from 'lucide-react';
+import { Bell, Menu, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Sidebar } from './Sidebar.jsx';
 
@@ -15,15 +16,37 @@ const roleLabels = {
 
 export function DashboardLayout() {
   const { user, logout } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="dashboard-shell">
-      <Sidebar roleLabel={roleLabels[user.role]} onLogout={logout} />
+      <div
+        className={`sidebar-backdrop ${mobileOpen ? 'open' : ''}`}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden="true"
+      />
+      <Sidebar
+        role={user.role}
+        roleLabel={roleLabels[user.role]}
+        onLogout={logout}
+        mobileOpen={mobileOpen}
+        onNavigate={() => setMobileOpen(false)}
+      />
       <main className="dashboard-main">
         <header className="topbar">
-          <div className="search-box">
-            <Search size={17} />
-            <input aria-label="Search" placeholder="Search CampusCore" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="mobile-menu-button"
+              aria-label="Open navigation menu"
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              <Menu size={19} />
+            </button>
+            <div className="search-box">
+              <Search size={17} />
+              <input aria-label="Search" placeholder="Search CampusCore" />
+            </div>
           </div>
           <div className="topbar-actions">
             <button type="button" className="icon-button" aria-label="Notifications"><Bell size={19} /></button>

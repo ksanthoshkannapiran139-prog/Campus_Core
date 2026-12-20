@@ -356,4 +356,34 @@ describe('CampusCore Phase 1 Auth & RBAC', () => {
       }
     });
   });
+
+  it('CORS allows localhost dev ports like 5174 in non-production while blocking untrusted origins', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'development';
+    try {
+      const app = createApp();
+      await withServer(app, async (baseUrl) => {
+        const dev5174 = await fetch(`${baseUrl}/api/health`, {
+          method: 'OPTIONS',
+          headers: {
+            Origin: 'http://localhost:5174',
+            'Access-Control-Request-Method': 'POST'
+          }
+        });
+        assert.equal(dev5174.headers.get('access-control-allow-origin'), 'http://localhost:5174');
+        assert.equal(dev5174.headers.get('access-control-allow-credentials'), 'true');
+
+        const untrusted = await fetch(`${baseUrl}/api/health`, {
+          method: 'OPTIONS',
+          headers: {
+            Origin: 'https://evil.example.com',
+            'Access-Control-Request-Method': 'POST'
+          }
+        });
+        assert.equal(untrusted.headers.get('access-control-allow-origin'), null);
+      });
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
 });
