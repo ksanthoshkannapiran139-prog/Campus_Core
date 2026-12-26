@@ -5,6 +5,7 @@ import { canPublishResults } from '../../routes/navigation.js';
 import { examinationsApi, resultsApi } from '../../services/academicService.js';
 import { sectionsApi } from '../../services/coreService.js';
 import { getApiErrorMessage, useResourceList } from '../../hooks/useResourceList.js';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { FilterBar } from '../../components/common/FilterBar.jsx';
 import { DataTable } from '../../components/common/DataTable.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
@@ -22,6 +23,7 @@ export function ResultsPage() {
   const [exams, setExams] = useState([]);
   const [sections, setSections] = useState([]);
   const [detailRow, setDetailRow] = useState(null);
+  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
@@ -33,15 +35,17 @@ export function ResultsPage() {
     }
   }, [isStudentOrParent]);
 
-  async function handlePublishExam() {
+  function handlePublishExam() {
     if (!list.filters.examination) {
       setActionError('Select an examination filter first before publishing.');
       return;
     }
-    if (!window.confirm('Publish all results for the selected examination? Published results become visible to students and verified parents.')) {
-      return;
-    }
+    setConfirmPublishOpen(true);
+  }
 
+  async function executePublishExam() {
+    if (!list.filters.examination) return;
+    setConfirmPublishOpen(false);
     setPublishing(true);
     setActionError('');
     setNotice('');
@@ -193,7 +197,7 @@ export function ResultsPage() {
             {!isStudentOrParent && (detailRow.subjectResults || []).some((sr) => sr.auditHistory?.length > 0) && (
               <div>
                 <strong style={{ fontSize: 13 }}>Marks Audit History</strong>
-                <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12, color: '#475467', display: 'grid', gap: 4 }}>
+                <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12, color: 'var(--text-secondary)', display: 'grid', gap: 4 }}>
                   {(detailRow.subjectResults || []).flatMap((sr) =>
                     (sr.auditHistory || []).map((h, i) => (
                       <li key={`${sr.subject?.code}-${i}`}>
@@ -207,6 +211,17 @@ export function ResultsPage() {
           </div>
         )}
       </ModalForm>
+
+      <ConfirmDialog
+        open={confirmPublishOpen}
+        title="Publish Examination Results"
+        message="Publish all results for the selected examination? Published results become visible to students and verified parents."
+        confirmLabel="Publish Results"
+        tone="primary"
+        submitting={publishing}
+        onConfirm={executePublishExam}
+        onCancel={() => setConfirmPublishOpen(false)}
+      />
     </section>
   );
 }

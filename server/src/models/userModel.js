@@ -1,13 +1,15 @@
 import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
 
-export const USER_ROLES = ['super_admin', 'admin', 'principal', 'hod', 'staff', 'student', 'parent'];
+export const USER_ROLES = ['super_admin', 'admin', 'hod', 'staff', 'student', 'parent'];
+export const DISCONTINUED_USER_ROLES = ['principal'];
+export const PERSISTED_USER_ROLES = [...USER_ROLES, ...DISCONTINUED_USER_ROLES];
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   email: { type: String, required: true, trim: true, lowercase: true, unique: true, maxlength: 254 },
   passwordHash: { type: String, required: true, select: false },
-  role: { type: String, required: true, enum: USER_ROLES, index: true },
+  role: { type: String, required: true, enum: PERSISTED_USER_ROLES, index: true },
   isActive: { type: Boolean, default: true, index: true },
   lastLoginAt: { type: Date, default: null }
 }, { timestamps: true, collection: 'users' });

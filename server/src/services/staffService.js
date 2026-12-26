@@ -21,12 +21,25 @@ const STAFF_POPULATE = [
   { path: 'assignedSubjects', select: 'name code semester' }
 ];
 
-async function validateAssignedSubjects(subjectIds) {
+async function validateAssignedSubjects(subjectIds, departmentId) {
   if (!subjectIds || subjectIds.length === 0) return;
   const uniqueIds = [...new Set(subjectIds.map((id) => id.toString()))];
-  const count = await Subject.countDocuments({ _id: { $in: uniqueIds } });
-  if (count !== uniqueIds.length) {
+  const subjects = await Subject.find({ _id: { $in: uniqueIds } })
+    .select('department name code')
+    .lean();
+  if (subjects.length !== uniqueIds.length) {
     throw new AppError('One or more assigned subjects do not exist', 400, 'VALIDATION_ERROR');
+  }
+  if (departmentId) {
+    const targetDeptId = departmentId.toString();
+    const mismatched = subjects.find((sub) => sub.department?.toString() !== targetDeptId);
+    if (mismatched) {
+      throw new AppError(
+        `Assigned subject ${mismatched.code || mismatched.name || mismatched._id} does not belong to the selected department`,
+        400,
+        'VALIDATION_ERROR'
+      );
+    }
   }
 }
 
@@ -106,7 +119,7 @@ export async function getStaffById(id, user) {
 
 export async function createStaff(payload) {
   await findOrFail(Department, payload.department, 'Department');
-  await validateAssignedSubjects(payload.assignedSubjects);
+  await validateAssignedSubjects(payload.assignedSubjects, payload.department);
 
   const normalizedEmployeeId = payload.employeeId.toUpperCase();
   const existingEmp = await Staff.exists({ employeeId: normalizedEmployeeId });
@@ -160,8 +173,15 @@ export async function updateStaff(id, payload, user) {
   if (payload.department) {
     await findOrFail(Department, payload.department, 'Department');
   }
-  if (payload.assignedSubjects) {
-    await validateAssignedSubjects(payload.assignedSubjects);
+  const effectiveDepartment = payload.department || staff.department;
+  const subjectsToValidate =
+    payload.assignedSubjects !== undefined
+      ? payload.assignedSubjects
+      : payload.department
+        ? staff.assignedSubjects
+        : null;
+  if (subjectsToValidate && subjectsToValidate.length > 0) {
+    await validateAssignedSubjects(subjectsToValidate, effectiveDepartment);
   }
 
   if (payload.name) {

@@ -71,8 +71,14 @@ export function AuthProvider({ children }) {
     }
   }
 
+  async function updateProfile(payload) {
+    const updatedUser = await authService.updateProfile(payload);
+    setUser(updatedUser);
+    return updatedUser;
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

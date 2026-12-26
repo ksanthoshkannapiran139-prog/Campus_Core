@@ -34,11 +34,11 @@ export function MarksUploadPage() {
 
   useEffect(() => {
     examinationsApi.list({ limit: 100 }).then((r) => {
-      const items = r.items || [];
-      setExams(items);
-      if (items[0]) {
-        setSelectedExamId(items[0]._id);
-        const firstSched = items[0].schedules?.[0];
+      const editableExams = (r.items || []).filter((ex) => ex.status !== 'published');
+      setExams(editableExams);
+      if (editableExams[0]) {
+        setSelectedExamId(editableExams[0]._id);
+        const firstSched = editableExams[0].schedules?.[0];
         if (firstSched) {
           setSelectedSubjectId(firstSched.subject?._id || firstSched.subject || '');
           setAssessmentType(firstSched.allowedAssessments?.[0] || 'cia1');
@@ -54,29 +54,61 @@ export function MarksUploadPage() {
     (s) => (s.subject?._id || s.subject) === selectedSubjectId
   ) || null;
   const allowedAssessments = selectedSchedule?.allowedAssessments || [];
+  const filteredSections = selectedExam
+    ? sections.filter((sec) => (sec.batch?._id || sec.batch) === (selectedExam.batch?._id || selectedExam.batch))
+    : sections;
 
   useEffect(() => {
-    if (!selectedExam || mode !== 'manual') return;
+    if (!selectedExam || mode !== 'manual' || !selectedSubjectId || !assessmentType) return;
     const batchId = selectedExam.batch?._id || selectedExam.batch;
     if (!batchId) return;
+    let active = true;
     setLoadingRoster(true);
-    studentsApi
-      .list({ batch: batchId, section: selectedSectionId || undefined, academicStatus: 'active', limit: 100 })
-      .then((res) => {
-        setRoster((res.items || []).map((stu) => ({
-          student: stu._id,
-          rollNumber: stu.rollNumber,
-          name: stu.user?.name || '',
-          marks: '',
-          isAbsent: false
-        })));
+    Promise.all([
+      studentsApi.list({ batch: batchId, section: selectedSectionId || undefined, academicStatus: 'active', limit: 100 }),
+      resultsApi
+        .list({ examination: selectedExam._id, section: selectedSectionId || undefined, limit: 100 })
+        .catch(() => ({ items: [] }))
+    ])
+      .then(([stuRes, resData]) => {
+        if (!active) return;
+        const existingByStudent = new Map();
+        for (const doc of resData.items || []) {
+          const sid = doc.student?._id || doc.student;
+          if (!sid) continue;
+          const subRes = (doc.subjectResults || []).find(
+            (sr) => (sr.subject?._id || sr.subject) === selectedSubjectId
+          );
+          const entry = subRes?.assessments?.[assessmentType];
+          if (entry && (entry.isAbsent || (entry.marks !== null && entry.marks !== undefined))) {
+            existingByStudent.set(sid, entry);
+          }
+        }
+        setRoster((stuRes.items || []).map((stu) => {
+          const existing = existingByStudent.get(stu._id);
+          return {
+            student: stu._id,
+            rollNumber: stu.rollNumber,
+            name: stu.user?.name || '',
+            marks: existing && existing.marks !== null && existing.marks !== undefined ? String(existing.marks) : '',
+            isAbsent: Boolean(existing?.isAbsent)
+          };
+        }));
       })
-      .catch(() => setRoster([]))
-      .finally(() => setLoadingRoster(false));
-  }, [selectedExam, selectedSectionId, mode]);
+      .catch(() => {
+        if (active) setRoster([]);
+      })
+      .finally(() => {
+        if (active) setLoadingRoster(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedExam, selectedSubjectId, selectedSectionId, assessmentType, mode]);
 
   function handleExamChange(examId) {
     setSelectedExamId(examId);
+    setSelectedSectionId('');
     setPreviewData(null);
     setImportResult(null);
     const exam = exams.find((e) => e._id === examId);
@@ -222,9 +254,9 @@ export function MarksUploadPage() {
           <div className="card-panel" style={{ padding: 20, marginBottom: 16 }}>
             <div className="form-grid">
               <div className="form-field">
-                <label htmlFor="mk-exam">Examination</label>
+                <label htmlFor="mk-exam">Examination (unpublished only)</label>
                 <select id="mk-exam" value={selectedExamId} onChange={(e) => handleExamChange(e.target.value)}>
-                  <option value="">Select examination</option>
+                  <option value="">{exams.length === 0 ? 'No editable examinations available' : 'Select examination'}</option>
                   {exams.map((ex) => (
                     <option key={ex._id} value={ex._id}>{ex.code} — {ex.name} ({ex.status})</option>
                   ))}
@@ -255,7 +287,7 @@ export function MarksUploadPage() {
                 <label htmlFor="mk-sec">Section (optional)</label>
                 <select id="mk-sec" value={selectedSectionId} onChange={(e) => { setSelectedSectionId(e.target.value); setPreviewData(null); }}>
                   <option value="">All sections in batch</option>
-                  {sections.map((sec) => (
+                  {filteredSections.map((sec) => (
                     <option key={sec._id} value={sec._id}>{sec.course?.code} • {sec.batch?.name} • Sec {sec.name}</option>
                   ))}
                 </select>
@@ -301,7 +333,7 @@ export function MarksUploadPage() {
                   </div>
 
                   {(previewData.validRows?.length > 0 || previewData.conflictRows?.length > 0) && (
-                    <div className="table-scroll" style={{ border: '1px solid #e5e9f0', borderRadius: 8, marginBottom: 16 }}>
+                    <div className="table-scroll" style={{ border: '1px solid var(--border-subtle)', borderRadius: 8, marginBottom: 16 }}>
                       <table className="data-table">
                         <thead>
                           <tr>
@@ -334,7 +366,7 @@ export function MarksUploadPage() {
                   )}
 
                   {previewData.errorRows?.length > 0 && (
-                    <div className="table-scroll" style={{ border: '1px solid #fecaca', borderRadius: 8, marginBottom: 16 }}>
+                    <div className="table-scroll" style={{ border: '1px solid var(--status-danger-border)', borderRadius: 8, marginBottom: 16 }}>
                       <table className="data-table">
                         <thead>
                           <tr>
@@ -348,7 +380,7 @@ export function MarksUploadPage() {
                             <tr key={`${errRow.row}-${idx}`}>
                               <td>{errRow.row}</td>
                               <td>{errRow.rollNumber || '—'}</td>
-                              <td style={{ color: '#991b1b' }}>{errRow.reason}</td>
+                              <td style={{ color: 'var(--status-danger-text)' }}>{errRow.reason}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -380,7 +412,7 @@ export function MarksUploadPage() {
               )}
 
               {importResult?.errors?.length > 0 && (
-                <div className="table-scroll" style={{ marginTop: 16, border: '1px solid #fecaca', borderRadius: 8 }}>
+                <div className="table-scroll" style={{ marginTop: 16, border: '1px solid var(--status-danger-border)', borderRadius: 8 }}>
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -394,7 +426,7 @@ export function MarksUploadPage() {
                         <tr key={`${errItem.row}-${idx}`}>
                           <td>{errItem.row}</td>
                           <td>{errItem.rollNumber || '—'}</td>
-                          <td style={{ color: '#991b1b' }}>{errItem.reason}</td>
+                          <td style={{ color: 'var(--status-danger-text)' }}>{errItem.reason}</td>
                         </tr>
                       ))}
                     </tbody>

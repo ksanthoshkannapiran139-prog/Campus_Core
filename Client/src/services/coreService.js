@@ -78,6 +78,24 @@ export const studentsApi = {
   importCsv: async (csv) => {
     const response = await apiClient.post('/students/import', { csv });
     return response.data.data;
+  },
+  downloadImportTemplate: async () => {
+    const response = await apiClient.get('/students/import/template', {
+      responseType: 'blob'
+    });
+    return response.data;
+  },
+  previewExcelImport: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/students/import/preview', formData);
+    return response.data.data;
+  },
+  confirmExcelImport: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/students/import/confirm', formData);
+    return response.data.data;
   }
 };
 
@@ -97,6 +115,24 @@ export const parentsApi = {
       payload
     );
     return response.data.data.parent;
+  },
+  downloadImportTemplate: async () => {
+    const response = await apiClient.get('/parents/import/template', {
+      responseType: 'blob'
+    });
+    return response.data;
+  },
+  previewExcelImport: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/parents/import/preview', formData);
+    return response.data.data;
+  },
+  confirmExcelImport: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/parents/import/confirm', formData);
+    return response.data.data;
   }
 };
 

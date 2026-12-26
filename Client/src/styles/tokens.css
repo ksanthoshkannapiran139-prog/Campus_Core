@@ -1,0 +1,183 @@
+/* CampusCore Institutional Design System Tokens
+   Primary Green: #24563C | Secondary Green: #397A52
+   Light Green:   #EAF2EC | Accent Gold:     #D3A64B */
+
+:root {
+  color-scheme: light;
+
+  /* Brand & Institutional Accents (Light Theme Approved — Unchanged) */
+  --color-brand-primary: #24563C;
+  --color-brand-primary-hover: #1C442F;
+  --color-brand-primary-deep: #153624;
+  --color-brand-secondary: #397A52;
+  --color-brand-secondary-hover: #2E6443;
+  --color-brand-tint: #EAF2EC;
+  --color-brand-tint-strong: #DCEADF;
+  --color-accent-gold: #D3A64B;
+  --color-accent-gold-strong: #B88A2E;
+  --color-accent-gold-tint: #FBF5E8;
+
+  /* Surfaces & Canvas (Light) */
+  --bg-canvas: #F4F7F4;
+  --bg-sidebar: #FFFFFF;
+  --bg-topbar: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-subtle: #EDF3EE;
+  --bg-input: #FFFFFF;
+  --bg-hover: #F5F9F6;
+  --bg-header-bar: #1A402C;
+  --bg-header-text: #F4F8F5;
+  --bg-header-muted: #C6D8CD;
+
+  /* Typography Colors (Light) */
+  --text-primary: #14221B;
+  --text-secondary: #3E5247;
+  --text-muted: #62766B;
+  --text-inverse: #FFFFFF;
+
+  /* Borders & Dividers (Light) */
+  --border-subtle: #DCE5DF;
+  --border-default: #CAD7CE;
+  --border-strong: #AFC2B6;
+
+  /* Semantic Status Tokens (Light) */
+  --status-success-bg: #E9F6EE;
+  --status-success-text: #166534;
+  --status-success-border: #A7DFB9;
+
+  --status-warning-bg: #FEF7E3;
+  --status-warning-text: #946200;
+  --status-warning-border: #F5D78A;
+
+  --status-danger-bg: #FEECEC;
+  --status-danger-text: #B42318;
+  --status-danger-border: #F9B8B4;
+
+  --status-info-bg: #EAF2EC;
+  --status-info-text: #24563C;
+  --status-info-border: #BBD4C3;
+
+  --status-neutral-bg: #EFF3F0;
+  --status-neutral-text: #3E5247;
+  --status-neutral-border: #D2DDD5;
+
+  /* Data Visualization Tokens (Light) */
+  --chart-1: #24563C;
+  --chart-2: #397A52;
+  --chart-3: #D3A64B;
+  --chart-4: #1B7A6E;
+  --chart-5: #5E8B63;
+  --chart-6: #946200;
+  --chart-7: #B42318;
+  --chart-grid: #DFE8E2;
+  --chart-track: #E7EFE9;
+
+  /* Elevation & Focus (Light) */
+  --shadow-xs: 0 1px 2px rgba(20, 34, 27, 0.05);
+  --shadow-sm: 0 2px 6px rgba(20, 34, 27, 0.06), 0 1px 2px rgba(20, 34, 27, 0.04);
+  --shadow-md: 0 10px 26px rgba(20, 34, 27, 0.10);
+  --shadow-lg: 0 20px 44px rgba(15, 29, 22, 0.18);
+  --overlay-backdrop: rgba(15, 29, 22, 0.52);
+  --focus-ring: 0 0 0 3px rgba(36, 86, 60, 0.24);
+
+  /* Spacing & Radii */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sidebar-width: 256px;
+  --sidebar-collapsed: 76px;
+  --topbar-height: 68px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Deep Forest-Green & Charcoal Institutional Dark Palette */
+  --color-brand-primary: #397A52;
+  --color-brand-primary-hover: #478E62;
+  --color-brand-primary-deep: #0E1A13;
+  --color-brand-secondary: #56A374;
+  --color-brand-secondary-hover: #69B586;
+  --color-brand-tint: rgba(57, 122, 82, 0.22);
+  --color-brand-tint-strong: rgba(57, 122, 82, 0.34);
+  --color-accent-gold: #D3A64B;
+  --color-accent-gold-strong: #E4BE70;
+  --color-accent-gold-tint: rgba(211, 166, 75, 0.16);
+
+  /* Layered Dark Surfaces */
+  --bg-canvas: #101A14;
+  --bg-sidebar: #122019;
+  --bg-topbar: #16231B;
+  --bg-surface: #1C2A21;
+  --bg-surface-elevated: #233329;
+  --bg-subtle: #16231B;
+  --bg-input: #131E18;
+  --bg-hover: #26382D;
+  --bg-header-bar: #0B1510;
+  --bg-header-text: #F0F5F0;
+  --bg-header-muted: #91A698;
+
+  /* Typography Colors (Dark) */
+  --text-primary: #F0F5F0;
+  --text-secondary: #B7C8BB;
+  --text-muted: #91A698;
+  --text-inverse: #101A14;
+
+  /* Borders & Dividers (Dark) */
+  --border-subtle: #34483A;
+  --border-default: #415948;
+  --border-strong: #53705C;
+
+  /* Semantic Status Tokens (Dark — High Readability) */
+  --status-success-bg: rgba(45, 160, 95, 0.18);
+  --status-success-text: #7EE2A8;
+  --status-success-border: rgba(86, 163, 116, 0.42);
+
+  --status-warning-bg: rgba(211, 166, 75, 0.18);
+  --status-warning-text: #F4CE74;
+  --status-warning-border: rgba(211, 166, 75, 0.42);
+
+  --status-danger-bg: rgba(220, 68, 68, 0.18);
+  --status-danger-text: #FCA5A5;
+  --status-danger-border: rgba(248, 113, 113, 0.42);
+
+  --status-info-bg: rgba(57, 122, 82, 0.24);
+  --status-info-text: #95DFB1;
+  --status-info-border: rgba(86, 163, 116, 0.44);
+
+  --status-neutral-bg: #223228;
+  --status-neutral-text: #B7C8BB;
+  --status-neutral-border: #384E3F;
+
+  /* Data Visualization Tokens (Dark) */
+  --chart-1: #56A374;
+  --chart-2: #7AC496;
+  --chart-3: #D3A64B;
+  --chart-4: #4BB5A6;
+  --chart-5: #8AC47E;
+  --chart-6: #E5A456;
+  --chart-7: #F07E78;
+  --chart-grid: #34483A;
+  --chart-track: #142019;
+
+  /* Elevation & Focus (Dark) */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.40);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 22px 48px rgba(0, 0, 0, 0.65);
+  --overlay-backdrop: rgba(6, 11, 8, 0.76);
+  --focus-ring: 0 0 0 3px rgba(211, 166, 75, 0.34);
+}

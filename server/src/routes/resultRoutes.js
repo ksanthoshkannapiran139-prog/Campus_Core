@@ -49,7 +49,7 @@ router.post(
 
 router.patch(
   '/examinations/:examId/publish',
-  authorize('super_admin', 'admin', 'principal', 'hod'),
+  authorize('super_admin', 'admin'),
   validateRequest(publishExamResultsSchema),
   resultController.publish
 );

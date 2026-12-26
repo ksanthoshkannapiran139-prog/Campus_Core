@@ -66,27 +66,32 @@ describe('Step 5 Frontend Academic Management UI & Permissions', () => {
     apiClient.defaults.adapter = originalAdapter;
   });
 
-  it('renders role-filtered Academic Management Sidebar items and restricts Marks route for Student/Parent', () => {
+  it('renders role-filtered Academic Management Sidebar items and restricts Marks/Examinations/Results routes', () => {
     const staffSidebar = renderWithAuth(
       'staff',
       React.createElement(Sidebar, { role: 'staff', roleLabel: 'Faculty', onLogout: () => {} })
     );
-    assert.match(staffSidebar, /Academic Management/);
+    assert.match(staffSidebar, /Timetable/);
+    assert.match(staffSidebar, /Attendance/);
     assert.match(staffSidebar, /Marks &amp; Upload/);
-    assert.match(staffSidebar, /Results &amp; SGPA/);
+    assert.doesNotMatch(staffSidebar, /Results &amp; SGPA/);
 
     const studentSidebar = renderWithAuth(
       'student',
       React.createElement(Sidebar, { role: 'student', roleLabel: 'Student', onLogout: () => {} })
     );
-    assert.match(studentSidebar, /Timetable/);
-    assert.match(studentSidebar, /Attendance/);
-    assert.match(studentSidebar, /Results &amp; SGPA/);
+    assert.match(studentSidebar, /My Timetable/);
+    assert.match(studentSidebar, /My Attendance/);
+    assert.match(studentSidebar, /My Results/);
     assert.doesNotMatch(studentSidebar, /Marks &amp; Upload/);
 
+    assert.equal(getAcademicNavItemsForRole('super_admin').length, 0);
     assert.equal(getAcademicNavItemsForRole('admin').length, 6);
-    assert.equal(getAcademicNavItemsForRole('student').length, 5);
-    assert.equal(getAcademicNavItemsForRole('parent').length, 5);
+    assert.equal(getAcademicNavItemsForRole('hod').length, 4);
+    assert.equal(getAcademicNavItemsForRole('staff').length, 3);
+    assert.equal(getAcademicNavItemsForRole('student').length, 4);
+    assert.equal(getAcademicNavItemsForRole('parent').length, 3);
+    assert.equal(getAcademicNavItemsForRole('principal').length, 0);
 
     const studentDirectMarks = renderWithAuth(
       'student',
@@ -131,37 +136,40 @@ describe('Step 5 Frontend Academic Management UI & Permissions', () => {
     const staffAtt = renderWithAuth('staff', React.createElement(AttendancePage));
     assert.match(staffAtt, /<h1>Student Attendance<\/h1>/);
     assert.match(staffAtt, /Mark attendance/);
-    const principalAtt = renderWithAuth('principal', React.createElement(AttendancePage));
-    assert.doesNotMatch(principalAtt, /Mark attendance/);
     const studentAtt = renderWithAuth('student', React.createElement(AttendancePage));
     assert.doesNotMatch(studentAtt, /Attendance Sessions/);
 
-    // Examinations
+    // Examinations: Admin creates, HOD & Student are read-only
+    const adminEx = renderWithAuth('admin', React.createElement(ExaminationsPage));
+    assert.match(adminEx, /<h1>Examinations<\/h1>/);
+    assert.match(adminEx, /Create examination/);
     const hodEx = renderWithAuth('hod', React.createElement(ExaminationsPage));
     assert.match(hodEx, /<h1>Examinations<\/h1>/);
-    assert.match(hodEx, /Create examination/);
-    const principalEx = renderWithAuth('principal', React.createElement(ExaminationsPage));
-    assert.doesNotMatch(principalEx, /Create examination/);
+    assert.doesNotMatch(hodEx, /Create examination/);
 
     // Marks & Upload
     const staffMk = renderWithAuth('staff', React.createElement(MarksUploadPage));
     assert.match(staffMk, /<h1>Marks Entry &amp; Excel Upload<\/h1>/);
     assert.match(staffMk, /Step 1: Preview Import/);
-    const principalMk = renderWithAuth('principal', React.createElement(MarksUploadPage));
-    assert.match(principalMk, /Read-only view/);
-    assert.doesNotMatch(principalMk, /Step 1: Preview Import/);
+    const hodMk = renderWithAuth('hod', React.createElement(MarksUploadPage));
+    assert.match(hodMk, /Read-only view/);
+    assert.doesNotMatch(hodMk, /Step 1: Preview Import/);
 
-    // Results & SGPA
-    const principalRes = renderWithAuth('principal', React.createElement(ResultsPage));
-    assert.match(principalRes, /<h1>Compiled Results &amp; SGPA<\/h1>/);
-    assert.match(principalRes, /Publish Exam Results/);
+    // Results & SGPA: Admin publishes, HOD & Student are read-only
+    const adminRes = renderWithAuth('admin', React.createElement(ResultsPage));
+    assert.match(adminRes, /<h1>Compiled Results &amp; SGPA<\/h1>/);
+    assert.match(adminRes, /Publish Exam Results/);
+    const hodRes = renderWithAuth('hod', React.createElement(ResultsPage));
+    assert.doesNotMatch(hodRes, /Publish Exam Results/);
     const studentRes = renderWithAuth('student', React.createElement(ResultsPage));
     assert.doesNotMatch(studentRes, /Publish Exam Results/);
 
-    // Academic Calendar
+    // Academic Calendar: Admin manages, HOD & Student are read-only
+    const adminCal = renderWithAuth('admin', React.createElement(AcademicCalendarPage));
+    assert.match(adminCal, /<h1>Academic Calendar<\/h1>/);
+    assert.match(adminCal, /Add event/);
     const hodCal = renderWithAuth('hod', React.createElement(AcademicCalendarPage));
-    assert.match(hodCal, /<h1>Academic Calendar<\/h1>/);
-    assert.match(hodCal, /Add event/);
+    assert.doesNotMatch(hodCal, /Add event/);
     const studentCal = renderWithAuth('student', React.createElement(AcademicCalendarPage));
     assert.doesNotMatch(studentCal, /Add event/);
   });

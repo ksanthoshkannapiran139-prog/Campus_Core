@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { DashboardLayout } from './components/layout/DashboardLayout.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { DepartmentsPage } from './pages/core/DepartmentsPage.jsx';
@@ -17,14 +18,26 @@ import { ExaminationsPage } from './pages/academic/ExaminationsPage.jsx';
 import { MarksUploadPage } from './pages/academic/MarksUploadPage.jsx';
 import { ResultsPage } from './pages/academic/ResultsPage.jsx';
 import { AcademicCalendarPage } from './pages/academic/AcademicCalendarPage.jsx';
+import { ProfilePage } from './pages/ProfilePage.jsx';
+import { DocumentsPage } from './pages/DocumentsPage.jsx';
+import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { UsersPage } from './pages/core/UsersPage.jsx';
+import { AuditLogsPage } from './pages/core/AuditLogsPage.jsx';
+import { FeesPage } from './pages/finance/FeesPage.jsx';
 import { ProtectedRoute } from './routes/ProtectedRoute.jsx';
 import { RoleDashboard } from './routes/RoleDashboard.jsx';
-import { ACADEMIC_ROUTE_ROLES, CORE_ROUTE_ROLES } from './routes/navigation.js';
+import {
+  ACADEMIC_ROUTE_ROLES,
+  ADMIN_ROUTE_ROLES,
+  CORE_ROUTE_ROLES,
+  DOCUMENT_ROUTE_ROLES,
+  FINANCE_ROUTE_ROLES,
+  NOTIFICATION_ROUTE_ROLES
+} from './routes/navigation.js';
 
 const rolePaths = {
   'super-admin': 'super_admin',
   admin: 'admin',
-  principal: 'principal',
   hod: 'hod',
   staff: 'staff',
   student: 'student',
@@ -33,8 +46,9 @@ const rolePaths = {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Routes>
+    <ThemeProvider>
+      <AuthProvider>
+        <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
@@ -92,11 +106,34 @@ export default function App() {
             <Route element={<ProtectedRoute roles={ACADEMIC_ROUTE_ROLES.calendar} />}>
               <Route path="/academic/calendar" element={<AcademicCalendarPage />} />
             </Route>
+
+            <Route element={<ProtectedRoute roles={FINANCE_ROUTE_ROLES.fees} />}>
+              <Route path="/finance/fees" element={<FeesPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={DOCUMENT_ROUTE_ROLES.documents} />}>
+              <Route path="/documents" element={<DocumentsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={NOTIFICATION_ROUTE_ROLES.notifications} />}>
+              <Route path="/notifications" element={<NotificationsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={ADMIN_ROUTE_ROLES.users} />}>
+              <Route path="/admin/users" element={<UsersPage />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={ADMIN_ROUTE_ROLES.auditLogs} />}>
+              <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={ADMIN_ROUTE_ROLES.profile} />}>
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
           </Route>
         </Route>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-    </AuthProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

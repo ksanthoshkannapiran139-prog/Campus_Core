@@ -71,7 +71,7 @@ describe('Step 4 Frontend Core Management UI & RBAC', () => {
     apiClient.defaults.adapter = originalAdapter;
   });
 
-  it('renders role-filtered Sidebar navigation for all 7 roles', () => {
+  it('renders six distinct role-specific Sidebar configurations and blocks principal', () => {
     const adminHtml = renderWithAuth(
       'admin',
       React.createElement(Sidebar, { role: 'admin', roleLabel: 'College Administrator', onLogout: () => {} })
@@ -79,20 +79,40 @@ describe('Step 4 Frontend Core Management UI & RBAC', () => {
     assert.match(adminHtml, /Departments/);
     assert.match(adminHtml, /Classes &amp; Sections/);
     assert.match(adminHtml, /Parents/);
+    assert.match(adminHtml, /Notifications/);
+    assert.doesNotMatch(adminHtml, /User Management/);
+
+    const hodHtml = renderWithAuth(
+      'hod',
+      React.createElement(Sidebar, { role: 'hod', roleLabel: 'Head of Department', onLogout: () => {} })
+    );
+    assert.match(hodHtml, /My Department/);
+    assert.match(hodHtml, /Department Staff/);
+    assert.match(hodHtml, /Department Students/);
+    assert.match(hodHtml, /Examination Overview/);
+    assert.match(hodHtml, /Department Results/);
+    assert.doesNotMatch(hodHtml, /Courses/);
+    assert.doesNotMatch(hodHtml, /Fees &amp; Invoices/);
+    assert.doesNotMatch(hodHtml, /Marks &amp; Upload/);
 
     const staffHtml = renderWithAuth(
       'staff',
       React.createElement(Sidebar, { role: 'staff', roleLabel: 'Faculty', onLogout: () => {} })
     );
-    assert.match(staffHtml, /Staff &amp; Faculty/);
-    assert.match(staffHtml, /Students/);
+    assert.match(staffHtml, /My Subjects/);
+    assert.match(staffHtml, /My Sections/);
+    assert.match(staffHtml, /My Students/);
+    assert.doesNotMatch(staffHtml, /Staff &amp; Faculty/);
     assert.doesNotMatch(staffHtml, /Parents/);
+    assert.doesNotMatch(staffHtml, /Results &amp; SGPA/);
 
     const studentHtml = renderWithAuth(
       'student',
       React.createElement(Sidebar, { role: 'student', roleLabel: 'Student', onLogout: () => {} })
     );
-    assert.match(studentHtml, /Students/);
+    assert.match(studentHtml, /My Profile/);
+    assert.match(studentHtml, /My Attendance/);
+    assert.match(studentHtml, /My Fees/);
     assert.doesNotMatch(studentHtml, /Departments/);
     assert.doesNotMatch(studentHtml, /Staff &amp; Faculty/);
 
@@ -100,12 +120,47 @@ describe('Step 4 Frontend Core Management UI & RBAC', () => {
       'parent',
       React.createElement(Sidebar, { role: 'parent', roleLabel: 'Parent', onLogout: () => {} })
     );
-    assert.match(parentHtml, /Students/);
-    assert.match(parentHtml, /Parents/);
+    assert.match(parentHtml, /My Children/);
+    assert.match(parentHtml, /Fee Dues/);
     assert.doesNotMatch(parentHtml, /Departments/);
+    assert.doesNotMatch(parentHtml, /Students/);
 
-    assert.equal(getCoreNavItemsForRole('super_admin').length, 8);
-    assert.equal(getCoreNavItemsForRole('student').length, 1);
+    const superAdminHtml = renderWithAuth(
+      'super_admin',
+      React.createElement(Sidebar, { role: 'super_admin', roleLabel: 'Super Administrator', onLogout: () => {} })
+    );
+    assert.match(superAdminHtml, /Dashboard/);
+    assert.match(superAdminHtml, /User Management/);
+    assert.match(superAdminHtml, /Audit Logs/);
+    assert.match(superAdminHtml, /My Profile/);
+    for (const forbidden of [
+      /Departments/,
+      /Courses/,
+      /Batches/,
+      /Subjects/,
+      /Classes &amp; Sections/,
+      /Staff &amp; Faculty/,
+      /Students/,
+      /Parents/,
+      /Timetable/,
+      /Attendance/,
+      /Examinations/,
+      /Marks &amp; Upload/,
+      /Results &amp; SGPA/,
+      /Academic Calendar/,
+      /Fees &amp; Invoices/,
+      /Notifications/
+    ]) {
+      assert.doesNotMatch(superAdminHtml, forbidden);
+    }
+
+    assert.equal(getCoreNavItemsForRole('super_admin').length, 0);
+    assert.equal(getCoreNavItemsForRole('admin').length, 8);
+    assert.equal(getCoreNavItemsForRole('hod').length, 5);
+    assert.equal(getCoreNavItemsForRole('staff').length, 3);
+    assert.equal(getCoreNavItemsForRole('student').length, 0);
+    assert.equal(getCoreNavItemsForRole('parent').length, 1);
+    assert.equal(getCoreNavItemsForRole('principal').length, 0);
   });
 
   it('enforces direct URL access restrictions via ProtectedRoute across restricted roles', () => {

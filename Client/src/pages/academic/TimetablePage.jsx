@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { canManageTimetableOrExams } from '../../routes/navigation.js';
+import { canManageTimetable } from '../../routes/navigation.js';
 import { timetablesApi } from '../../services/academicService.js';
 import { batchesApi, coursesApi, departmentsApi, sectionsApi, staffApi, subjectsApi } from '../../services/coreService.js';
 import { getApiErrorMessage, useResourceList } from '../../hooks/useResourceList.js';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { FilterBar } from '../../components/common/FilterBar.jsx';
 import { DataTable } from '../../components/common/DataTable.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
@@ -26,7 +27,7 @@ const EMPTY_FORM = {
 export function TimetablePage() {
   const { user } = useAuth();
   const isStudentOrParent = user?.role === 'student' || user?.role === 'parent';
-  const canEdit = canManageTimetableOrExams(user?.role);
+  const canEdit = canManageTimetable(user?.role);
 
   const [viewMode, setViewMode] = useState('grid');
   const [myOnly, setMyOnly] = useState(isStudentOrParent);
@@ -38,7 +39,8 @@ export function TimetablePage() {
     course: '',
     batch: '',
     section: '',
-    dayOfWeek: ''
+    dayOfWeek: '',
+    limit: 100
   });
 
   const [departments, setDepartments] = useState([]);
@@ -50,6 +52,7 @@ export function TimetablePage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -119,16 +122,25 @@ export function TimetablePage() {
     }
   }
 
-  async function handleDelete(row) {
-    if (!window.confirm('Delete this timetable slot?')) return;
+  function handleDelete(row) {
+    setDeleteTarget(row);
+  }
+
+  async function executeDelete() {
+    if (!deleteTarget) return;
+    setSubmitting(true);
     setActionError('');
     setNotice('');
     try {
-      await timetablesApi.remove(row._id);
+      await timetablesApi.remove(deleteTarget._id);
       setNotice('Timetable entry deleted.');
+      setDeleteTarget(null);
       await list.reload();
     } catch (err) {
       setActionError(getApiErrorMessage(err, 'Unable to delete timetable slot.'));
+      setDeleteTarget(null);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -211,7 +223,11 @@ export function TimetablePage() {
                     label: 'Sections',
                     value: list.filters.section,
                     onChange: (val) => list.updateFilter('section', val),
-                    options: sections.map((s) => ({ value: s._id, label: `${s.course?.code || ''} Sem ${s.semester} - ${s.name}` }))
+                    options: sections
+                      .filter((s) => (!list.filters.department || (s.department?._id || s.department) === list.filters.department)
+                        && (!list.filters.course || (s.course?._id || s.course) === list.filters.course)
+                        && (!list.filters.batch || (s.batch?._id || s.batch) === list.filters.batch))
+                      .map((s) => ({ value: s._id, label: `${s.course?.code || ''} Sem ${s.semester} - ${s.name}` }))
                   }
                 ]
               : []),
@@ -327,6 +343,16 @@ export function TimetablePage() {
           </div>
         </div>
       </ModalForm>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Timetable Slot"
+        message="Delete this scheduled timetable slot?"
+        confirmLabel="Delete Slot"
+        submitting={submitting}
+        onConfirm={executeDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </section>
   );
 }

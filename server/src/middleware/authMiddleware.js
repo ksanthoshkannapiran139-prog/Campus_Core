@@ -1,6 +1,6 @@
 import { AppError } from '../utils/appError.js';
 import { verifyAccessToken } from '../utils/tokenUtils.js';
-import { User } from '../models/userModel.js';
+import { User, USER_ROLES } from '../models/userModel.js';
 
 export async function authenticate(req, res, next) {
   try {
@@ -14,6 +14,14 @@ export async function authenticate(req, res, next) {
 
     if (!user) {
       throw new AppError('User account is unavailable', 401, 'UNAUTHENTICATED');
+    }
+
+    if (!USER_ROLES.includes(user.role)) {
+      throw new AppError(
+        'This account role has been discontinued and cannot access CampusCore',
+        403,
+        'ROLE_DISCONTINUED'
+      );
     }
 
     req.user = user;

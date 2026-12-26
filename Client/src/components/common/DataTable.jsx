@@ -22,7 +22,7 @@ export function DataTable({
   if (error) {
     return (
       <div className="panel-state" role="alert">
-        <p style={{ margin: 0, color: '#991b1b', fontWeight: 600 }}>{error}</p>
+        <p className="panel-state-error" style={{ margin: 0 }}>{error}</p>
         {onRetry && (
           <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
             Try again
@@ -36,7 +36,7 @@ export function DataTable({
     return (
       <div className="panel-state">
         <div className="empty-panel-icon"><Inbox size={20} /></div>
-        <strong style={{ color: '#172033' }}>{emptyTitle}</strong>
+        <strong style={{ color: 'var(--text-primary)' }}>{emptyTitle}</strong>
         <p style={{ margin: 0, maxWidth: 420 }}>{emptyMessage}</p>
       </div>
     );

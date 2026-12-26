@@ -102,7 +102,7 @@ export function CsvImportModal({
           </div>
 
           {summary.errors?.length > 0 && (
-            <div className="table-scroll" style={{ maxHeight: 180, border: '1px solid #fecaca', borderRadius: 8 }}>
+            <div className="table-scroll" style={{ maxHeight: 180, border: '1px solid var(--status-danger-border)', borderRadius: 8 }}>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -116,7 +116,7 @@ export function CsvImportModal({
                     <tr key={`${errItem.row}-${idx}`}>
                       <td>{errItem.row}</td>
                       <td>{errItem.identifier}</td>
-                      <td style={{ color: '#991b1b' }}>{errItem.message}</td>
+                      <td style={{ color: 'var(--status-danger-text)' }}>{errItem.message}</td>
                     </tr>
                   ))}
                 </tbody>

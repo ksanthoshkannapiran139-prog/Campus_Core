@@ -43,12 +43,6 @@ const EXPECTED_DASHBOARDS = [
     cards: ['College operations', 'Departments', 'Users', 'Recent activity']
   },
   {
-    role: 'principal',
-    path: 'principal',
-    title: 'Principal overview',
-    cards: ['College performance', 'Department summaries', 'Attendance', 'Examinations']
-  },
-  {
     role: 'hod',
     path: 'hod',
     title: 'Department overview',
@@ -146,7 +140,53 @@ describe('Frontend 7-role DashboardPage & ProtectedRoute rendering', () => {
     assert.equal(html, '');
   });
 
-  it('RoleDashboard maps each role to its corresponding dashboard route', () => {
+  it('ProtectedRoute blocks discontinued principal role and RoleDashboard redirects principal to login', () => {
+    const blocked = renderToStaticMarkup(
+      React.createElement(
+        AuthContext.Provider,
+        {
+          value: {
+            user: { id: '1', name: 'Discontinued', role: 'principal' },
+            loading: false
+          }
+        },
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/dashboard/admin'] },
+          React.createElement(
+            Routes,
+            null,
+            React.createElement(
+              Route,
+              { element: React.createElement(ProtectedRoute, { roles: ['admin'] }) },
+              React.createElement(Route, {
+                path: '/dashboard/admin',
+                element: React.createElement(DashboardPage)
+              })
+            )
+          )
+        )
+      )
+    );
+    assert.equal(blocked, '');
+
+    let capturedElement = null;
+    const Capture = () => {
+      capturedElement = RoleDashboard();
+      return null;
+    };
+    renderToStaticMarkup(
+      React.createElement(
+        AuthContext.Provider,
+        { value: { user: { id: '1', name: 'Prin', role: 'principal' }, loading: false } },
+        React.createElement(Capture)
+      )
+    );
+    assert.equal(capturedElement?.type, Navigate);
+    assert.equal(capturedElement?.props?.to, '/login');
+  });
+
+  it('RoleDashboard maps each active role to its corresponding dashboard route', () => {
     for (const spec of EXPECTED_DASHBOARDS) {
       let capturedElement = null;
       const Capture = () => {

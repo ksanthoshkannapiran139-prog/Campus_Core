@@ -6,7 +6,6 @@ import { USER_ROLES, User } from '../models/userModel.js';
 const sampleUsers = [
   { name: 'Super Admin', email: 'superadmin@campuscore.test', role: 'super_admin' },
   { name: 'College Admin', email: 'admin@campuscore.test', role: 'admin' },
-  { name: 'Principal', email: 'principal@campuscore.test', role: 'principal' },
   { name: 'HOD', email: 'hod@campuscore.test', role: 'hod' },
   { name: 'Staff', email: 'staff@campuscore.test', role: 'staff' },
   { name: 'Student', email: 'student@campuscore.test', role: 'student' },

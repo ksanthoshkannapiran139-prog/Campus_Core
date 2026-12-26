@@ -34,7 +34,7 @@ export async function getAcademicScope(user) {
     throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
   }
 
-  if (['super_admin', 'admin', 'principal'].includes(user.role)) {
+  if (['super_admin', 'admin'].includes(user.role)) {
     return { type: 'all' };
   }
 

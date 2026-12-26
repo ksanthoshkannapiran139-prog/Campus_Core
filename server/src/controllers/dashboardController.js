@@ -1,4 +1,4 @@
-import { getDashboardSummary } from '../services/dashboardService.js';
+import { getDashboardSummary, getSuperAdminAnalytics } from '../services/dashboardService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const dashboardController = {
@@ -8,6 +8,15 @@ export const dashboardController = {
       success: true,
       message: 'Dashboard summary retrieved',
       data: summary
+    });
+  }),
+
+  superAdminAnalytics: asyncHandler(async (req, res) => {
+    const analytics = await getSuperAdminAnalytics(req.validated?.query || req.query);
+    res.status(200).json({
+      success: true,
+      message: 'Super Admin analytics retrieved',
+      data: analytics
     });
   })
 };

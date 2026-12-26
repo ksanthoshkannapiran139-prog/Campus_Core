@@ -1,9 +1,12 @@
 import {
   addParentMapping,
+  confirmParentExcelImport,
   createParent,
+  generateParentImportTemplate,
   getMyVerifiedStudents,
   getParentById,
   listParents,
+  previewParentExcelImport,
   updateParent,
   verifyParentMapping
 } from '../services/parentService.js';
@@ -57,7 +60,7 @@ export const parentController = {
   }),
 
   addMapping: asyncHandler(async (req, res) => {
-    const parent = await addParentMapping(req.validated.params.id, req.validated.body);
+    const parent = await addParentMapping(req.validated.params.id, req.validated.body, req.user);
     res.status(201).json({
       success: true,
       message: 'Parent-student mapping added',
@@ -76,6 +79,34 @@ export const parentController = {
       success: true,
       message: 'Parent-student mapping verification updated',
       data: { parent }
+    });
+  }),
+
+  downloadImportTemplate: asyncHandler(async (req, res) => {
+    const buffer = await generateParentImportTemplate();
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', 'attachment; filename="parent-import-template.xlsx"');
+    res.status(200).send(buffer);
+  }),
+
+  previewExcelImport: asyncHandler(async (req, res) => {
+    const preview = await previewParentExcelImport(req.file?.buffer);
+    res.status(200).json({
+      success: true,
+      message: 'Parent Excel import preview generated',
+      data: preview
+    });
+  }),
+
+  confirmExcelImport: asyncHandler(async (req, res) => {
+    const summary = await confirmParentExcelImport(req.file?.buffer, req.user, req);
+    res.status(200).json({
+      success: true,
+      message: 'Parents Excel import completed',
+      data: summary
     });
   })
 };

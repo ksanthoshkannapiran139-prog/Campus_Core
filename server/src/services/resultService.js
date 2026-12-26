@@ -15,6 +15,8 @@ import {
 import { buildAssessmentTemplateBuffer, parseAssessmentWorkbook } from '../utils/excelMarksUtils.js';
 import { emptyPaginated, findOrFail, listPaginated } from '../utils/mongooseUtils.js';
 import { getAcademicScope, getHodDepartmentId, getStaffProfileForUser } from '../utils/scopeUtils.js';
+import { recordAuditLog } from './auditService.js';
+import { notifyResultPublished } from './notificationService.js';
 
 const RESULT_POPULATE = [
   { path: 'examination', select: 'name code examType academicYear semester status' },
@@ -621,14 +623,10 @@ export async function confirmMarksImport({ fileBuffer, fileName, payload, user }
 }
 
 export async function publishExamResults(examId, user) {
-  const exam = await findOrFail(Examination, examId, 'Examination');
-
-  if (user.role === 'hod') {
-    const hodDeptId = await getHodDepartmentId(user);
-    if (exam.department.toString() !== hodDeptId) {
-      throw new AppError('HOD can only publish results within their assigned department', 403, 'FORBIDDEN');
-    }
+  if (!['super_admin', 'admin'].includes(user?.role)) {
+    throw new AppError('Only College Administrators or Super Administrators can publish examination results', 403, 'FORBIDDEN');
   }
+  const exam = await findOrFail(Examination, examId, 'Examination');
 
   const eligibleStudents = await Student.find({
     batch: exam.batch,
@@ -669,6 +667,24 @@ export async function publishExamResults(examId, user) {
 
   exam.status = 'published';
   await exam.save();
+
+  await recordAuditLog({
+    actor: user,
+    action: 'result.publish',
+    entityType: 'Examination',
+    entityId: exam._id.toString(),
+    summary: `Published results for examination ${exam.code || exam._id} (${eligibleStudents.length} students)`,
+    metadata: {
+      examinationCode: exam.code,
+      examinationName: exam.name,
+      publishedCount: eligibleStudents.length
+    }
+  });
+
+  await notifyResultPublished({
+    exam,
+    studentIds: eligibleStudents.map((s) => s._id)
+  });
 
   return {
     examinationId: exam._id,

@@ -1,16 +1,33 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 export function getApiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
   return error?.response?.data?.message || error?.message || fallback;
 }
 
 export function useResourceList(fetchFn, initialFilters = {}, enabled = true) {
+  const [searchParams] = useSearchParams();
+  const supportsSearchFilter = Object.prototype.hasOwnProperty.call(initialFilters, 'search');
+  const urlSearch = supportsSearchFilter ? (searchParams.get('search') || '') : '';
+  const prevUrlSearchRef = useRef(urlSearch);
+
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 20, totalPages: 1, hasNextPage: false, hasPrevPage: false });
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, setFilters] = useState(() =>
+    urlSearch ? { ...initialFilters, search: urlSearch } : initialFilters
+  );
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(Boolean(enabled));
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!supportsSearchFilter) return;
+    if (prevUrlSearchRef.current !== urlSearch) {
+      prevUrlSearchRef.current = urlSearch;
+      setPage(1);
+      setFilters((prev) => ({ ...prev, search: urlSearch }));
+    }
+  }, [supportsSearchFilter, urlSearch]);
 
   const load = useCallback(async () => {
     if (!enabled) {

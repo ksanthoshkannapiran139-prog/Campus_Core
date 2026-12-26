@@ -119,15 +119,11 @@ export async function getExaminationById(id, user) {
 }
 
 export async function createExamination(payload, user) {
+  if (!['super_admin', 'admin'].includes(user?.role)) {
+    throw new AppError('Only College Administrators or Super Administrators can create examinations', 403, 'FORBIDDEN');
+  }
   const batch = await findOrFail(Batch, payload.batch, 'Batch');
   const course = await findOrFail(Course, batch.course, 'Course');
-
-  if (user.role === 'hod') {
-    const hodDeptId = await getHodDepartmentId(user);
-    if (course.department.toString() !== hodDeptId) {
-      throw new AppError('HOD can only create examinations within their assigned department', 403, 'FORBIDDEN');
-    }
-  }
 
   if (payload.semester > course.totalSemesters) {
     throw new AppError(
@@ -157,14 +153,10 @@ export async function createExamination(payload, user) {
 }
 
 export async function updateExamination(id, payload, user) {
-  const exam = await findOrFail(Examination, id, 'Examination');
-
-  if (user.role === 'hod') {
-    const hodDeptId = await getHodDepartmentId(user);
-    if (exam.department.toString() !== hodDeptId) {
-      throw new AppError('HOD can only update examinations within their assigned department', 403, 'FORBIDDEN');
-    }
+  if (!['super_admin', 'admin'].includes(user?.role)) {
+    throw new AppError('Only College Administrators or Super Administrators can modify examinations', 403, 'FORBIDDEN');
   }
+  const exam = await findOrFail(Examination, id, 'Examination');
 
   if (exam.status === 'published') {
     throw new AppError('Published examinations cannot be modified', 409, 'EXAM_PUBLISHED');
@@ -191,14 +183,10 @@ export async function updateExamination(id, payload, user) {
 }
 
 export async function deleteExamination(id, user) {
-  const exam = await findOrFail(Examination, id, 'Examination');
-
-  if (user.role === 'hod') {
-    const hodDeptId = await getHodDepartmentId(user);
-    if (exam.department.toString() !== hodDeptId) {
-      throw new AppError('HOD can only delete examinations within their assigned department', 403, 'FORBIDDEN');
-    }
+  if (!['super_admin', 'admin'].includes(user?.role)) {
+    throw new AppError('Only College Administrators or Super Administrators can delete examinations', 403, 'FORBIDDEN');
   }
+  const exam = await findOrFail(Examination, id, 'Examination');
 
   const hasResults = await Result.exists({ examination: id });
   if (hasResults) {

@@ -22,7 +22,7 @@ export async function listCalendarEvents(query, user) {
     if (query.toDate) filter.startDate = { $lte: new Date(query.toDate) };
   }
 
-  if (!['super_admin', 'admin', 'principal'].includes(user.role)) {
+  if (!['super_admin', 'admin'].includes(user.role)) {
     filter.targetRoles = user.role;
     if (scope.type === 'department' || scope.type === 'staff') {
       filter.$or = [{ department: null }, { department: scope.departmentId }];
@@ -45,7 +45,7 @@ export async function getCalendarEventById(id, user) {
     throw new AppError('Academic calendar event not found', 404, 'NOT_FOUND');
   }
 
-  if (!['super_admin', 'admin', 'principal'].includes(user.role)) {
+  if (!['super_admin', 'admin'].includes(user.role)) {
     if (!event.targetRoles.includes(user.role)) {
       throw new AppError('You do not have permission to view this calendar event', 403, 'FORBIDDEN');
     }
@@ -65,15 +65,8 @@ export async function getCalendarEventById(id, user) {
 }
 
 export async function createCalendarEvent(payload, user) {
-  if (user.role === 'hod') {
-    const hodDeptId = await getHodDepartmentId(user);
-    if (!payload.department || payload.department !== hodDeptId) {
-      throw new AppError(
-        'HOD can only create department-level events within their assigned department',
-        403,
-        'FORBIDDEN'
-      );
-    }
+  if (!['super_admin', 'admin'].includes(user?.role)) {
+    throw new AppError('Only College Administrators or Super Administrators can manage calendar events', 403, 'FORBIDDEN');
   }
 
   if (payload.department) {
@@ -90,17 +83,10 @@ export async function createCalendarEvent(payload, user) {
 }
 
 export async function updateCalendarEvent(id, payload, user) {
-  const event = await findOrFail(AcademicEvent, id, 'AcademicEvent');
-
-  if (user.role === 'hod') {
-    const hodDeptId = await getHodDepartmentId(user);
-    if (!event.department || event.department.toString() !== hodDeptId) {
-      throw new AppError('HOD can only update department-level events within their assigned department', 403, 'FORBIDDEN');
-    }
-    if (payload.department !== undefined && payload.department !== hodDeptId) {
-      throw new AppError('HOD cannot change a department event to college-wide or another department', 403, 'FORBIDDEN');
-    }
+  if (!['super_admin', 'admin'].includes(user?.role)) {
+    throw new AppError('Only College Administrators or Super Administrators can manage calendar events', 403, 'FORBIDDEN');
   }
+  const event = await findOrFail(AcademicEvent, id, 'AcademicEvent');
 
   if (payload.department) {
     await findOrFail(Department, payload.department, 'Department');
@@ -119,14 +105,10 @@ export async function updateCalendarEvent(id, payload, user) {
 }
 
 export async function deleteCalendarEvent(id, user) {
-  const event = await findOrFail(AcademicEvent, id, 'AcademicEvent');
-
-  if (user.role === 'hod') {
-    const hodDeptId = await getHodDepartmentId(user);
-    if (!event.department || event.department.toString() !== hodDeptId) {
-      throw new AppError('HOD can only delete department-level events within their assigned department', 403, 'FORBIDDEN');
-    }
+  if (!['super_admin', 'admin'].includes(user?.role)) {
+    throw new AppError('Only College Administrators or Super Administrators can manage calendar events', 403, 'FORBIDDEN');
   }
+  const event = await findOrFail(AcademicEvent, id, 'AcademicEvent');
 
   await event.deleteOne();
 }

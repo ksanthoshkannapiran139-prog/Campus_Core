@@ -13,6 +13,6 @@ export default createCrudRouter({
   idSchema: step3IdParamSchema,
   createSchema: createExaminationSchema,
   updateSchema: updateExaminationSchema,
-  writeRoles: ['super_admin', 'admin', 'hod'],
-  deleteRoles: ['super_admin', 'admin', 'hod']
+  writeRoles: ['super_admin', 'admin'],
+  deleteRoles: ['super_admin', 'admin']
 });

@@ -5,6 +5,7 @@ import { canManageCalendar } from '../../routes/navigation.js';
 import { calendarApi, examinationsApi } from '../../services/academicService.js';
 import { departmentsApi, staffApi } from '../../services/coreService.js';
 import { getApiErrorMessage, useResourceList } from '../../hooks/useResourceList.js';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { FilterBar } from '../../components/common/FilterBar.jsx';
 import { DataTable } from '../../components/common/DataTable.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
@@ -37,6 +38,7 @@ export function AcademicCalendarPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -99,16 +101,25 @@ export function AcademicCalendarPage() {
     }
   }
 
-  async function handleDelete(row) {
-    if (!window.confirm(`Delete calendar event "${row.title}"?`)) return;
+  function handleDelete(row) {
+    setDeleteTarget(row);
+  }
+
+  async function executeDelete() {
+    if (!deleteTarget) return;
+    setSubmitting(true);
     setActionError('');
     setNotice('');
     try {
-      await calendarApi.remove(row._id);
-      setNotice(`Event "${row.title}" deleted.`);
+      await calendarApi.remove(deleteTarget._id);
+      setNotice(`Event "${deleteTarget.title}" deleted.`);
+      setDeleteTarget(null);
       await list.reload();
     } catch (err) {
       setActionError(getApiErrorMessage(err, 'Unable to delete event.'));
+      setDeleteTarget(null);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -187,7 +198,7 @@ export function AcademicCalendarPage() {
           <h2 style={{ margin: '0 0 12px', fontSize: 16 }}>Scheduled Examination Windows</h2>
           <div style={{ display: 'grid', gap: 8 }}>
             {examSchedules.map((ex) => (
-              <div key={ex._id} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingBottom: 8, borderBottom: '1px solid #f2f4f7', fontSize: 13 }}>
+              <div key={ex._id} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingBottom: 8, borderBottom: '1px solid var(--border-subtle)', fontSize: 13 }}>
                 <span><strong>{ex.code} — {ex.name}</strong> ({ex.batch?.name || ''})</span>
                 <span>{String(ex.startDate).slice(0, 10)} → {String(ex.endDate).slice(0, 10)} <StatusBadge status={ex.status} /></span>
               </div>
@@ -240,6 +251,16 @@ export function AcademicCalendarPage() {
           </div>
         </div>
       </ModalForm>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Calendar Event"
+        message={deleteTarget ? `Delete calendar event "${deleteTarget.title}"?` : ''}
+        confirmLabel="Delete Event"
+        submitting={submitting}
+        onConfirm={executeDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </section>
   );
 }

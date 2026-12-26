@@ -1,10 +1,13 @@
 import {
+  confirmStudentExcelImport,
   createStudent,
   exportStudentsCsv,
+  generateStudentImportTemplate,
   getMyStudentProfile,
   getStudentById,
   importStudentsCsv,
   listStudents,
+  previewStudentExcelImport,
   updateStudent
 } from '../services/studentService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -68,6 +71,34 @@ export const studentController = {
     res.status(200).json({
       success: true,
       message: 'Students CSV import processed',
+      data: summary
+    });
+  }),
+
+  downloadImportTemplate: asyncHandler(async (req, res) => {
+    const buffer = await generateStudentImportTemplate();
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', 'attachment; filename="student-import-template.xlsx"');
+    res.status(200).send(buffer);
+  }),
+
+  previewExcelImport: asyncHandler(async (req, res) => {
+    const preview = await previewStudentExcelImport(req.file?.buffer);
+    res.status(200).json({
+      success: true,
+      message: 'Student Excel import preview generated',
+      data: preview
+    });
+  }),
+
+  confirmExcelImport: asyncHandler(async (req, res) => {
+    const summary = await confirmStudentExcelImport(req.file?.buffer, req.user, req);
+    res.status(200).json({
+      success: true,
+      message: 'Students Excel import completed',
       data: summary
     });
   })

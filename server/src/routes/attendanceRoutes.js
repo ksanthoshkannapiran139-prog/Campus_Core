@@ -18,7 +18,7 @@ router.use(authenticate);
 router.get('/summary', authorize(...USER_ROLES), validateRequest(attendanceSummarySchema), attendanceController.summary);
 router.get('/', authorize(...USER_ROLES), validateRequest(listAttendanceSchema), attendanceController.list);
 router.post('/', authorize('super_admin', 'admin', 'hod', 'staff'), validateRequest(createAttendanceSchema), attendanceController.create);
-router.patch('/:id/lock', authorize('super_admin', 'admin', 'principal'), validateRequest(lockAttendanceSchema), attendanceController.lock);
+router.patch('/:id/lock', authorize('super_admin', 'admin'), validateRequest(lockAttendanceSchema), attendanceController.lock);
 router.patch('/:id', authorize('super_admin', 'admin', 'hod', 'staff'), validateRequest(updateAttendanceSchema), attendanceController.update);
 
 export default router;

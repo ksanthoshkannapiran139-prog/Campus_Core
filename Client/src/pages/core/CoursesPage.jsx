@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { canManageStructure } from '../../routes/navigation.js';
 import { coursesApi, departmentsApi } from '../../services/coreService.js';
 import { getApiErrorMessage, useResourceList } from '../../hooks/useResourceList.js';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { FilterBar } from '../../components/common/FilterBar.jsx';
 import { DataTable } from '../../components/common/DataTable.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
@@ -21,6 +22,7 @@ export function CoursesPage() {
   const [departments, setDepartments] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -80,16 +82,25 @@ export function CoursesPage() {
     }
   }
 
-  async function handleDelete(row) {
-    if (!window.confirm(`Delete course "${row.name}"?`)) return;
+  function handleDelete(row) {
+    setDeleteTarget(row);
+  }
+
+  async function executeDelete() {
+    if (!deleteTarget) return;
+    setSubmitting(true);
     setActionError('');
     setNotice('');
     try {
-      await coursesApi.remove(row._id);
-      setNotice(`Course "${row.name}" deleted.`);
+      await coursesApi.remove(deleteTarget._id);
+      setNotice(`Course "${deleteTarget.name}" deleted.`);
+      setDeleteTarget(null);
       await list.reload();
     } catch (err) {
       setActionError(getApiErrorMessage(err, 'Unable to delete course.'));
+      setDeleteTarget(null);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -204,6 +215,16 @@ export function CoursesPage() {
           </div>
         </div>
       </ModalForm>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Course"
+        message={deleteTarget ? `Delete course "${deleteTarget.name}"?` : ''}
+        confirmLabel="Delete Course"
+        submitting={submitting}
+        onConfirm={executeDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </section>
   );
 }

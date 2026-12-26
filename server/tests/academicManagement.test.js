@@ -257,6 +257,7 @@ describe('Step 3 Academic Management APIs', () => {
     const stu1Id = new mongoose.Types.ObjectId();
     const stu2Id = new mongoose.Types.ObjectId();
 
+    const adminUser = { _id: new mongoose.Types.ObjectId(), name: 'Admin', email: 'admin@campuscore.test', role: 'admin', isActive: true };
     const principalUser = { _id: new mongoose.Types.ObjectId(), name: 'Principal', email: 'principal@campuscore.test', role: 'principal', isActive: true };
     const staffUser = { _id: new mongoose.Types.ObjectId(), name: 'Staff', email: 'staff@campuscore.test', role: 'staff', isActive: true };
     const staffDoc = {
@@ -266,6 +267,7 @@ describe('Step 3 Academic Management APIs', () => {
       assignedSubjects: [subjectId]
     };
     const users = new Map([
+      [adminUser._id.toString(), adminUser],
       [principalUser._id.toString(), principalUser],
       [staffUser._id.toString(), staffUser]
     ]);
@@ -347,6 +349,7 @@ describe('Step 3 Academic Management APIs', () => {
       return makeQueryChain(null);
     });
 
+    const adminToken = createAccessToken(adminUser);
     const principalToken = createAccessToken(principalUser);
     const staffToken = createAccessToken(staffUser);
 
@@ -376,13 +379,21 @@ describe('Step 3 Academic Management APIs', () => {
       });
       assert.equal(staffLock.status, 403);
 
-      // Principal locks attendance -> 200
+      // Discontinued Principal token is rejected -> 403
       const principalLock = await fetch(`${baseUrl}/api/attendance/${attendanceDoc._id}/lock`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${principalToken}` },
         body: JSON.stringify({ isLocked: true })
       });
-      assert.equal(principalLock.status, 200);
+      assert.equal(principalLock.status, 403);
+
+      // Admin locks attendance -> 200
+      const adminLock = await fetch(`${baseUrl}/api/attendance/${attendanceDoc._id}/lock`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ isLocked: true })
+      });
+      assert.equal(adminLock.status, 200);
       assert.equal(attendanceDoc.isLocked, true);
 
       // Editing locked attendance fails -> 409
@@ -794,10 +805,17 @@ describe('Step 3 Academic Management APIs', () => {
         })
       });
 
-      // Now publish succeeds -> 200
+      // HOD cannot publish examination results -> 403
+      const hodPublish = await fetch(`${baseUrl}/api/results/examinations/${examId}/publish`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${hodToken}` }
+      });
+      assert.equal(hodPublish.status, 403);
+
+      // Admin publishes results -> 200
       const okPublish = await fetch(`${baseUrl}/api/results/examinations/${examId}/publish`, {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${principalToken}` }
+        headers: { Authorization: `Bearer ${adminToken}` }
       });
       assert.equal(okPublish.status, 200);
       assert.equal(examDoc.status, 'published');
@@ -855,7 +873,7 @@ describe('Step 3 Academic Management APIs', () => {
     const adminToken = createAccessToken(adminUser);
 
     await withServer(app, async (baseUrl) => {
-      // HOD cannot create college-wide event -> 403
+      // HOD cannot create college-wide or department calendar events -> 403
       const hodGlobal = await fetch(`${baseUrl}/api/calendar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${hodToken}` },
@@ -870,7 +888,6 @@ describe('Step 3 Academic Management APIs', () => {
       });
       assert.equal(hodGlobal.status, 403);
 
-      // HOD creates department event -> 201
       const hodDept = await fetch(`${baseUrl}/api/calendar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${hodToken}` },
@@ -883,10 +900,10 @@ describe('Step 3 Academic Management APIs', () => {
           department: deptId.toString()
         })
       });
-      assert.equal(hodDept.status, 201);
+      assert.equal(hodDept.status, 403);
 
-      // Principal creates college-wide event -> 201
-      const prinGlobal = await fetch(`${baseUrl}/api/calendar`, {
+      // Discontinued Principal cannot manage calendar -> 403
+      const prinBlocked = await fetch(`${baseUrl}/api/calendar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${principalToken}` },
         body: JSON.stringify({
@@ -898,7 +915,22 @@ describe('Step 3 Academic Management APIs', () => {
           department: null
         })
       });
-      assert.equal(prinGlobal.status, 201);
+      assert.equal(prinBlocked.status, 403);
+
+      // Admin creates college-wide event -> 201
+      const adminGlobal = await fetch(`${baseUrl}/api/calendar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          title: 'Semester Opening',
+          eventType: 'academic',
+          startDate: '2027-01-04',
+          endDate: '2027-01-04',
+          academicYear: '2026-2027',
+          department: null
+        })
+      });
+      assert.equal(adminGlobal.status, 201);
 
       // Dashboard Summary
       const dashRes = await fetch(`${baseUrl}/api/dashboard/summary`, {
@@ -1026,17 +1058,17 @@ describe('Step 3 Academic Management APIs', () => {
     });
   });
 
-  it('preserves existing dashboard summary behavior for super_admin, admin, principal, staff, student, and parent', async () => {
+  it('preserves existing dashboard summary behavior for the 6 active roles and rejects principal', async () => {
     const app = createApp();
     const roleUsers = {
       super_admin: { _id: new mongoose.Types.ObjectId(), name: 'SA', email: 'sa@campuscore.test', role: 'super_admin', isActive: true },
       admin: { _id: new mongoose.Types.ObjectId(), name: 'Adm', email: 'adm@campuscore.test', role: 'admin', isActive: true },
-      principal: { _id: new mongoose.Types.ObjectId(), name: 'Prin', email: 'prin@campuscore.test', role: 'principal', isActive: true },
       staff: { _id: new mongoose.Types.ObjectId(), name: 'Stf', email: 'stf@campuscore.test', role: 'staff', isActive: true },
       student: { _id: new mongoose.Types.ObjectId(), name: 'Stu', email: 'stu@campuscore.test', role: 'student', isActive: true },
       parent: { _id: new mongoose.Types.ObjectId(), name: 'Par', email: 'par@campuscore.test', role: 'parent', isActive: true }
     };
-    const users = new Map(Object.values(roleUsers).map((u) => [u._id.toString(), u]));
+    const discontinuedPrincipal = { _id: new mongoose.Types.ObjectId(), name: 'Prin', email: 'prin@campuscore.test', role: 'principal', isActive: true };
+    const users = new Map([...Object.values(roleUsers), discontinuedPrincipal].map((u) => [u._id.toString(), u]));
 
     stubMethod(User, 'findOne', ({ _id }) => ({ select: async () => users.get(_id) || null }));
     stubMethod(User, 'countDocuments', async () => 7);
@@ -1059,6 +1091,11 @@ describe('Step 3 Academic Management APIs', () => {
         assert.equal(body.data.role, role);
         assert.equal(body.data.metrics.length, 4);
       }
+
+      const prinRes = await fetch(`${baseUrl}/api/dashboard/summary`, {
+        headers: { Authorization: `Bearer ${createAccessToken(discontinuedPrincipal)}` }
+      });
+      assert.equal(prinRes.status, 403);
     });
   });
 });

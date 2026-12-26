@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link2, Plus } from 'lucide-react';
+import { FileSpreadsheet, Link2, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { canManageStructure, canVerifyParentMappings } from '../../routes/navigation.js';
 import { parentsApi, studentsApi } from '../../services/coreService.js';
@@ -9,9 +9,11 @@ import { DataTable } from '../../components/common/DataTable.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
 import { StatusBadge } from '../../components/common/StatusBadge.jsx';
 import { ModalForm } from '../../components/common/ModalForm.jsx';
+import { ExcelImportModal } from '../../components/common/ExcelImportModal.jsx';
 
 const RELATIONSHIPS = ['father', 'mother', 'guardian'];
 const EMPTY_PARENT_FORM = { name: '', email: '', password: '', phone: '', occupation: '', address: '' };
+const EMPTY_EDIT_PARENT_FORM = { name: '', phone: '', occupation: '', address: '' };
 
 export function ParentsPage() {
   const { user } = useAuth();
@@ -26,8 +28,13 @@ export function ParentsPage() {
   const [myError, setMyError] = useState('');
 
   const [studentsOptions, setStudentsOptions] = useState([]);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [loadingStudents, setLoadingStudents] = useState(false);
   const [parentModalOpen, setParentModalOpen] = useState(false);
+  const [excelImportOpen, setExcelImportOpen] = useState(false);
   const [parentForm, setParentForm] = useState(EMPTY_PARENT_FORM);
+  const [editingParent, setEditingParent] = useState(null);
+  const [editParentForm, setEditParentForm] = useState(EMPTY_EDIT_PARENT_FORM);
 
   const [mappingModalParent, setMappingModalParent] = useState(null);
   const [mappingForm, setMappingForm] = useState({ student: '', relationship: 'father', isPrimary: false });
@@ -48,10 +55,36 @@ export function ParentsPage() {
         .finally(() => setMyLoading(false));
       return;
     }
-    if (canCreate) {
-      studentsApi.list({ limit: 100 }).then((r) => setStudentsOptions(r.items || [])).catch(() => {});
-    }
-  }, [isParent, canCreate]);
+  }, [isParent]);
+
+  useEffect(() => {
+    if (isParent || !canCreate || !mappingModalParent) return undefined;
+    let active = true;
+    const timer = setTimeout(() => {
+      setLoadingStudents(true);
+      studentsApi
+        .list({ search: studentSearch.trim() || undefined, limit: 50 })
+        .then((r) => {
+          if (!active) return;
+          const items = r.items || [];
+          setStudentsOptions(items);
+          setMappingForm((prev) => ({
+            ...prev,
+            student: items.some((s) => s._id === prev.student) ? prev.student : (items[0]?._id || '')
+          }));
+        })
+        .catch(() => {
+          if (active) setStudentsOptions([]);
+        })
+        .finally(() => {
+          if (active) setLoadingStudents(false);
+        });
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isParent, canCreate, mappingModalParent, studentSearch]);
 
   async function handleCreateParent(event) {
     event.preventDefault();
@@ -64,6 +97,23 @@ export function ParentsPage() {
       await list.reload();
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'Unable to create parent profile.'));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleUpdateParent(event) {
+    event.preventDefault();
+    if (!editingParent) return;
+    setSubmitting(true);
+    setFormError('');
+    try {
+      await parentsApi.update(editingParent._id, editParentForm);
+      setNotice(`Parent profile "${editParentForm.name}" updated.`);
+      setEditingParent(null);
+      await list.reload();
+    } catch (err) {
+      setFormError(getApiErrorMessage(err, 'Unable to update parent profile.'));
     } finally {
       setSubmitting(false);
     }
@@ -178,18 +228,37 @@ export function ParentsPage() {
           key: 'actions',
           label: 'Actions',
           render: (row) => (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setFormError('');
-                setMappingForm({ student: studentsOptions[0]?._id || '', relationship: 'father', isPrimary: false });
-                setMappingModalParent(row);
-              }}
-            >
-              <Link2 size={14} />
-              <span>Link student</span>
-            </button>
+            <div className="row-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setFormError('');
+                  setEditingParent(row);
+                  setEditParentForm({
+                    name: row.user?.name || '',
+                    phone: row.phone || '',
+                    occupation: row.occupation || '',
+                    address: row.address || ''
+                  });
+                }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setFormError('');
+                  setStudentSearch('');
+                  setMappingForm({ student: '', relationship: 'father', isPrimary: false });
+                  setMappingModalParent(row);
+                }}
+              >
+                <Link2 size={14} />
+                <span>Link student</span>
+              </button>
+            </div>
           )
         }]
       : [])
@@ -203,18 +272,28 @@ export function ParentsPage() {
           <h1>Parents &amp; Verified Mappings</h1>
         </div>
         {canCreate && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              setParentForm(EMPTY_PARENT_FORM);
-              setFormError('');
-              setParentModalOpen(true);
-            }}
-          >
-            <Plus size={16} />
-            <span>Add parent</span>
-          </button>
+          <div className="page-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setExcelImportOpen(true)}
+            >
+              <FileSpreadsheet size={16} />
+              <span>Import Excel</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setParentForm(EMPTY_PARENT_FORM);
+                setFormError('');
+                setParentModalOpen(true);
+              }}
+            >
+              <Plus size={16} />
+              <span>Add parent</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -282,6 +361,35 @@ export function ParentsPage() {
       </ModalForm>
 
       <ModalForm
+        open={Boolean(editingParent)}
+        title={`Edit parent (${editingParent?.user?.email || ''})`}
+        onClose={() => setEditingParent(null)}
+        onSubmit={handleUpdateParent}
+        submitLabel="Save changes"
+        submitting={submitting}
+        error={formError}
+      >
+        <div className="form-grid">
+          <div className="form-field">
+            <label htmlFor="edit-par-name">Full name</label>
+            <input id="edit-par-name" required value={editParentForm.name} onChange={(e) => setEditParentForm({ ...editParentForm, name: e.target.value })} />
+          </div>
+          <div className="form-field">
+            <label htmlFor="edit-par-phone">Phone</label>
+            <input id="edit-par-phone" value={editParentForm.phone} onChange={(e) => setEditParentForm({ ...editParentForm, phone: e.target.value })} />
+          </div>
+          <div className="form-field">
+            <label htmlFor="edit-par-occ">Occupation</label>
+            <input id="edit-par-occ" value={editParentForm.occupation} onChange={(e) => setEditParentForm({ ...editParentForm, occupation: e.target.value })} />
+          </div>
+          <div className="form-field full-width">
+            <label htmlFor="edit-par-addr">Address</label>
+            <textarea id="edit-par-addr" value={editParentForm.address} onChange={(e) => setEditParentForm({ ...editParentForm, address: e.target.value })} />
+          </div>
+        </div>
+      </ModalForm>
+
+      <ModalForm
         open={Boolean(mappingModalParent)}
         title={`Link student to ${mappingModalParent?.user?.name || 'Parent'}`}
         onClose={() => setMappingModalParent(null)}
@@ -292,11 +400,21 @@ export function ParentsPage() {
       >
         <div className="form-grid">
           <div className="form-field full-width">
-            <label htmlFor="map-student">Student</label>
+            <label htmlFor="map-student-search">Search student (supports all records)</label>
+            <input
+              id="map-student-search"
+              type="search"
+              placeholder="Search by roll number, admission number, or name..."
+              value={studentSearch}
+              onChange={(e) => setStudentSearch(e.target.value)}
+            />
+          </div>
+          <div className="form-field full-width">
+            <label htmlFor="map-student">Student {loadingStudents ? '(searching...)' : ''}</label>
             <select id="map-student" required value={mappingForm.student} onChange={(e) => setMappingForm({ ...mappingForm, student: e.target.value })}>
               <option value="">Select student</option>
               {studentsOptions.map((s) => (
-                <option key={s._id} value={s._id}>{s.rollNumber} — {s.user?.name}</option>
+                <option key={s._id} value={s._id}>{s.rollNumber} — {s.user?.name} ({s.department?.code || ''})</option>
               ))}
             </select>
           </div>
@@ -332,6 +450,26 @@ export function ParentsPage() {
           </div>
         </div>
       </ModalForm>
+
+      <ExcelImportModal
+        open={excelImportOpen}
+        title="Bulk Parent Import (.xlsx)"
+        templateFilename="parent-import-template.xlsx"
+        description="Repeat a parent's email on multiple rows to link multiple children. All newly imported relationships stay pending verification."
+        onClose={() => setExcelImportOpen(false)}
+        onDownloadTemplate={parentsApi.downloadImportTemplate}
+        onPreview={parentsApi.previewExcelImport}
+        onConfirm={parentsApi.confirmExcelImport}
+        previewColumns={[
+          { key: 'parentName', label: 'Parent Name' },
+          { key: 'email', label: 'Email' },
+          { key: 'contactNumber', label: 'Contact' },
+          { key: 'studentRollNumber', label: 'Student Roll No' },
+          { key: 'action', label: 'Action', render: (r) => (r.action === 'create_parent' ? 'New Parent + Pending Link' : 'Add Pending Link') },
+          { key: 'verificationStatus', label: 'Initial Status' }
+        ]}
+        onCompleted={list.reload}
+      />
     </section>
   );
 }

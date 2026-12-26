@@ -23,7 +23,7 @@ export function StaffPage() {
   const isSelfOnly = user?.role === 'staff';
   const canCreate = canManageStructure(user?.role);
   const canEdit = canCreate || user?.role === 'hod';
-  const canExport = ['super_admin', 'admin', 'principal', 'hod'].includes(user?.role);
+  const canExport = ['super_admin', 'admin', 'hod'].includes(user?.role);
 
   const list = useResourceList(staffApi.list, { search: '', department: '', employmentStatus: '' }, !isSelfOnly);
 
@@ -292,7 +292,25 @@ export function StaffPage() {
           )}
           <div className="form-field">
             <label htmlFor="staff-dept">Department</label>
-            <select id="staff-dept" required disabled={user?.role === 'hod'} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })}>
+            <select
+              id="staff-dept"
+              required
+              disabled={user?.role === 'hod'}
+              value={form.department}
+              onChange={(e) => {
+                const nextDept = e.target.value;
+                const allowedSubIds = new Set(
+                  subjects
+                    .filter((sub) => (sub.department?._id || sub.department) === nextDept)
+                    .map((sub) => sub._id)
+                );
+                setForm({
+                  ...form,
+                  department: nextDept,
+                  assignedSubjects: form.assignedSubjects.filter((id) => allowedSubIds.has(id))
+                });
+              }}
+            >
               <option value="">Select department</option>
               {departments.map((d) => <option key={d._id} value={d._id}>{d.name}</option>)}
             </select>
@@ -318,17 +336,21 @@ export function StaffPage() {
           <div className="form-field full-width">
             <label>Assigned Subjects</label>
             <div className="checkbox-list">
-              {subjects.map((sub) => (
-                <label className="checkbox-item" key={sub._id}>
-                  <input
-                    type="checkbox"
-                    checked={form.assignedSubjects.includes(sub._id)}
-                    onChange={() => toggleSubject(sub._id)}
-                  />
-                  <span>{sub.code} — {sub.name}</span>
-                </label>
-              ))}
-              {subjects.length === 0 && <span className="subtext">No subjects available.</span>}
+              {subjects
+                .filter((sub) => !form.department || (sub.department?._id || sub.department) === form.department)
+                .map((sub) => (
+                  <label className="checkbox-item" key={sub._id}>
+                    <input
+                      type="checkbox"
+                      checked={form.assignedSubjects.includes(sub._id)}
+                      onChange={() => toggleSubject(sub._id)}
+                    />
+                    <span>{sub.code} — {sub.name}</span>
+                  </label>
+                ))}
+              {subjects.filter((sub) => !form.department || (sub.department?._id || sub.department) === form.department).length === 0 && (
+                <span className="subtext">No subjects available for the selected department.</span>
+              )}
             </div>
           </div>
         </div>

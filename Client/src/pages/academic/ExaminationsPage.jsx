@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Eye, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { canManageTimetableOrExams } from '../../routes/navigation.js';
+import { canManageExaminations } from '../../routes/navigation.js';
 import { examinationsApi } from '../../services/academicService.js';
 import { batchesApi, subjectsApi } from '../../services/coreService.js';
 import { getApiErrorMessage, useResourceList } from '../../hooks/useResourceList.js';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { FilterBar } from '../../components/common/FilterBar.jsx';
 import { DataTable } from '../../components/common/DataTable.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
@@ -29,7 +30,7 @@ const EMPTY_FORM = {
 
 export function ExaminationsPage() {
   const { user } = useAuth();
-  const canEdit = canManageTimetableOrExams(user?.role);
+  const canEdit = canManageExaminations(user?.role);
 
   const list = useResourceList(examinationsApi.list, { search: '', batch: '', status: '', examType: '' });
 
@@ -38,6 +39,7 @@ export function ExaminationsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [viewingExam, setViewingExam] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -127,16 +129,25 @@ export function ExaminationsPage() {
     }
   }
 
-  async function handleDelete(row) {
-    if (!window.confirm(`Delete examination "${row.name}"?`)) return;
+  function handleDelete(row) {
+    setDeleteTarget(row);
+  }
+
+  async function executeDelete() {
+    if (!deleteTarget) return;
+    setSubmitting(true);
     setActionError('');
     setNotice('');
     try {
-      await examinationsApi.remove(row._id);
-      setNotice(`Examination "${row.name}" deleted.`);
+      await examinationsApi.remove(deleteTarget._id);
+      setNotice(`Examination "${deleteTarget.name}" deleted.`);
+      setDeleteTarget(null);
       await list.reload();
     } catch (err) {
       setActionError(getApiErrorMessage(err, 'Unable to delete examination.'));
+      setDeleteTarget(null);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -370,6 +381,16 @@ export function ExaminationsPage() {
           </div>
         </div>
       </ModalForm>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Examination"
+        message={deleteTarget ? `Delete examination "${deleteTarget.name}"?` : ''}
+        confirmLabel="Delete Examination"
+        submitting={submitting}
+        onConfirm={executeDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </section>
   );
 }

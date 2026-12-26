@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Plus, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, Plus, Upload } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { canManageStructure } from '../../routes/navigation.js';
 import {
@@ -18,6 +18,7 @@ import { Pagination } from '../../components/common/Pagination.jsx';
 import { StatusBadge } from '../../components/common/StatusBadge.jsx';
 import { ModalForm } from '../../components/common/ModalForm.jsx';
 import { CsvImportModal } from '../../components/common/CsvImportModal.jsx';
+import { ExcelImportModal } from '../../components/common/ExcelImportModal.jsx';
 
 const ACADEMIC_STATUSES = ['active', 'graduated', 'suspended', 'dropped'];
 const EMPTY_FORM = {
@@ -33,7 +34,7 @@ export function StudentsPage() {
 
   const canCreate = canManageStructure(user?.role);
   const canEdit = canCreate || user?.role === 'hod';
-  const canExport = ['super_admin', 'admin', 'principal', 'hod'].includes(user?.role);
+  const canExport = ['super_admin', 'admin', 'hod'].includes(user?.role);
 
   const list = useResourceList(
     studentsApi.list,
@@ -51,6 +52,7 @@ export function StudentsPage() {
   const [sections, setSections] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [excelImportOpen, setExcelImportOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
@@ -217,6 +219,10 @@ export function StudentsPage() {
           )}
           {canCreate && (
             <>
+              <button type="button" className="btn btn-secondary" onClick={() => setExcelImportOpen(true)}>
+                <FileSpreadsheet size={16} />
+                <span>Import Excel</span>
+              </button>
               <button type="button" className="btn btn-secondary" onClick={() => setImportOpen(true)}>
                 <Upload size={16} />
                 <span>Import CSV</span>
@@ -353,6 +359,27 @@ export function StudentsPage() {
         requiredColumns={['name', 'email', 'password', 'rollNumber', 'admissionNumber', 'courseCode', 'batchName', 'sectionName', 'semester']}
         onClose={() => setImportOpen(false)}
         onImport={studentsApi.importCsv}
+        onCompleted={list.reload}
+      />
+
+      <ExcelImportModal
+        open={excelImportOpen}
+        title="Bulk Student Import (.xlsx)"
+        templateFilename="student-import-template.xlsx"
+        description="Upload a .xlsx file without passwords. Accounts are provisioned securely on confirmation after preview validation."
+        onClose={() => setExcelImportOpen(false)}
+        onDownloadTemplate={studentsApi.downloadImportTemplate}
+        onPreview={studentsApi.previewExcelImport}
+        onConfirm={studentsApi.confirmExcelImport}
+        previewColumns={[
+          { key: 'rollNumber', label: 'Roll No' },
+          { key: 'name', label: 'Student' },
+          { key: 'email', label: 'Email' },
+          { key: 'courseCode', label: 'Course' },
+          { key: 'batchName', label: 'Batch' },
+          { key: 'sectionName', label: 'Section' },
+          { key: 'semester', label: 'Sem' }
+        ]}
         onCompleted={list.reload}
       />
     </section>

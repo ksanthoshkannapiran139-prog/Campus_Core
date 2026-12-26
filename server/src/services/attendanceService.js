@@ -11,6 +11,7 @@ import {
   rethrowDuplicateError
 } from '../utils/mongooseUtils.js';
 import { getAcademicScope, getHodDepartmentId, getStaffProfileForUser } from '../utils/scopeUtils.js';
+import { notifyAttendanceShortageForSession } from './notificationService.js';
 
 const ATTENDANCE_POPULATE = [
   { path: 'department', select: 'name code' },
@@ -156,7 +157,12 @@ export async function createAttendance(payload, user) {
       records: payload.records
     });
 
-    return Attendance.findById(created._id).populate(ATTENDANCE_POPULATE);
+    const saved = await Attendance.findById(created._id).populate(ATTENDANCE_POPULATE);
+    await notifyAttendanceShortageForSession({
+      attendanceDoc: saved || created,
+      records: payload.records
+    });
+    return saved;
   } catch (error) {
     rethrowDuplicateError(error, 'Attendance has already been recorded for this section, subject, date, and period');
   }
@@ -176,7 +182,12 @@ export async function updateAttendance(id, payload, user) {
   attendance.records = payload.records;
   await attendance.save();
 
-  return Attendance.findById(attendance._id).populate(ATTENDANCE_POPULATE);
+  const saved = await Attendance.findById(attendance._id).populate(ATTENDANCE_POPULATE);
+  await notifyAttendanceShortageForSession({
+    attendanceDoc: saved || attendance,
+    records: payload.records
+  });
+  return saved;
 }
 
 export async function setAttendanceLock(id, isLocked, user) {
@@ -247,6 +258,11 @@ export async function getAttendanceSummary(query, user) {
 
   const sessions = await Attendance.find(filter)
     .populate('subject', 'name code')
+    .populate({
+      path: 'records.student',
+      select: 'rollNumber user',
+      populate: { path: 'user', select: 'name email' }
+    })
     .lean();
 
   const allowedStudentIds =
@@ -262,14 +278,22 @@ export async function getAttendanceSummary(query, user) {
       : { id: subjectId };
 
     for (const rec of session.records || []) {
-      const sid = rec.student?.toString();
+      const sid = rec.student?._id?.toString() || rec.student?.toString();
       if (!sid) continue;
       if (allowedStudentIds && !allowedStudentIds.has(sid)) continue;
       if (studentFilterId && sid !== studentFilterId) continue;
 
       if (!byStudent.has(sid)) {
+        const studentInfo = rec.student?.rollNumber || rec.student?.user?.name
+          ? {
+              _id: sid,
+              rollNumber: rec.student.rollNumber || '',
+              name: rec.student.user?.name || ''
+            }
+          : null;
         byStudent.set(sid, {
           student: sid,
+          studentInfo,
           overallCounts: { present: 0, late: 0, absent: 0, excused: 0 },
           subjects: new Map()
         });
@@ -300,6 +324,7 @@ export async function getAttendanceSummary(query, user) {
 
     summaries.push({
       student: entry.student,
+      studentInfo: entry.studentInfo || null,
       overall: computeAttendanceStats(entry.overallCounts),
       subjects: subjectSummaries
     });

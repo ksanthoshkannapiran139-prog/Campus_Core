@@ -250,7 +250,7 @@ export function AttendancePage() {
       {tab === 'summary' && (
         <div className="card-panel">
           {summaryLoading && <div className="panel-state"><span className="spinner" /><span>Loading attendance summary...</span></div>}
-          {summaryError && <div className="panel-state"><p style={{ color: '#991b1b', margin: 0 }}>{summaryError}</p><button type="button" className="btn btn-secondary btn-sm" onClick={loadSummary}>Try again</button></div>}
+          {summaryError && <div className="panel-state"><p className="panel-state-error" style={{ margin: 0 }}>{summaryError}</p><button type="button" className="btn btn-secondary btn-sm" onClick={loadSummary}>Try again</button></div>}
           {!summaryLoading && !summaryError && summaryData.length === 0 && (
             <div className="panel-state"><strong>No attendance records found yet.</strong></div>
           )}
@@ -272,7 +272,11 @@ export function AttendancePage() {
                   {summaryData.map((entry) => (
                     <tr key={entry.student}>
                       <td>
-                        <strong>Student {entry.student}</strong>
+                        <strong>
+                          {entry.studentInfo?.name
+                            ? `${entry.studentInfo.name}${entry.studentInfo.rollNumber ? ` (${entry.studentInfo.rollNumber})` : ''}`
+                            : (entry.studentInfo?.rollNumber || `Student ${entry.student}`)}
+                        </strong>
                         <span className="subtext">
                           {(entry.subjects || []).map((s) => `${s.subject?.code || ''}: ${s.displayAttendancePercentage ?? '—'}%`).join(' • ')}
                         </span>
@@ -348,7 +352,7 @@ export function AttendancePage() {
         {loadingRoster && <p className="subtext">Loading enrolled students...</p>}
         {!loadingRoster && records.length === 0 && <p className="subtext">No active students found in this section.</p>}
         {!loadingRoster && records.length > 0 && (
-          <div className="table-scroll" style={{ maxHeight: 260, border: '1px solid #e5e9f0', borderRadius: 8 }}>
+          <div className="table-scroll" style={{ maxHeight: 260, border: '1px solid var(--border-subtle)', borderRadius: 8 }}>
             <table className="data-table">
               <thead>
                 <tr>

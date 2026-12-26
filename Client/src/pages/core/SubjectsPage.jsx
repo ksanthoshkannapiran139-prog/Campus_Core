@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { canManageStructure, canManageSubjects } from '../../routes/navigation.js';
 import { coursesApi, departmentsApi, staffApi, subjectsApi } from '../../services/coreService.js';
 import { getApiErrorMessage, useResourceList } from '../../hooks/useResourceList.js';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { FilterBar } from '../../components/common/FilterBar.jsx';
 import { DataTable } from '../../components/common/DataTable.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
@@ -26,6 +27,7 @@ export function SubjectsPage() {
   const [hodDeptId, setHodDeptId] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -100,16 +102,25 @@ export function SubjectsPage() {
     }
   }
 
-  async function handleDelete(row) {
-    if (!window.confirm(`Delete subject "${row.name}"?`)) return;
+  function handleDelete(row) {
+    setDeleteTarget(row);
+  }
+
+  async function executeDelete() {
+    if (!deleteTarget) return;
+    setSubmitting(true);
     setActionError('');
     setNotice('');
     try {
-      await subjectsApi.remove(row._id);
-      setNotice(`Subject "${row.name}" deleted.`);
+      await subjectsApi.remove(deleteTarget._id);
+      setNotice(`Subject "${deleteTarget.name}" deleted.`);
+      setDeleteTarget(null);
       await list.reload();
     } catch (err) {
       setActionError(getApiErrorMessage(err, 'Unable to delete subject.'));
+      setDeleteTarget(null);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -232,6 +243,16 @@ export function SubjectsPage() {
           </div>
         </div>
       </ModalForm>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Subject"
+        message={deleteTarget ? `Delete subject "${deleteTarget.name}"?` : ''}
+        confirmLabel="Delete Subject"
+        submitting={submitting}
+        onConfirm={executeDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </section>
   );
 }

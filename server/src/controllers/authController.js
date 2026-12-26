@@ -1,5 +1,12 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { loginWithPassword, rotateRefreshToken, revokeRefreshToken, toSafeUser } from '../services/authService.js';
+import {
+  changeOwnPassword,
+  loginWithPassword,
+  revokeRefreshToken,
+  rotateRefreshToken,
+  toSafeUser,
+  updateOwnProfile
+} from '../services/authService.js';
 
 function refreshCookieOptions() {
   return {
@@ -54,5 +61,23 @@ export const getProfile = asyncHandler(async (req, res) => {
     success: true,
     message: 'Profile retrieved',
     data: { user: toSafeUser(req.user) }
+  });
+});
+
+export const updateProfile = asyncHandler(async (req, res) => {
+  const user = await updateOwnProfile(req.user._id, req.validated.body, req);
+  res.status(200).json({
+    success: true,
+    message: 'Profile updated',
+    data: { user }
+  });
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const outcome = await changeOwnPassword(req.user._id, req.validated.body, req);
+  res.status(200).json({
+    success: true,
+    message: outcome.message,
+    data: null
   });
 });

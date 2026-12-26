@@ -17,3 +17,13 @@ export async function getProfile() {
   const response = await apiClient.get('/auth/profile');
   return response.data.data.user;
 }
+
+export async function updateProfile(payload) {
+  const response = await apiClient.patch('/auth/profile', payload);
+  return response.data.data.user;
+}
+
+export async function changePassword(payload) {
+  const response = await apiClient.post('/auth/change-password', payload);
+  return response.data;
+}
