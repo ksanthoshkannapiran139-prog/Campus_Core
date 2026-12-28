@@ -27,3 +27,8 @@ export async function changePassword(payload) {
   const response = await apiClient.post('/auth/change-password', payload);
   return response.data;
 }
+
+export async function requestCampusConnectHandoff() {
+  const response = await apiClient.post('/auth/campusconnect-handoff');
+  return response.data.data;
+}

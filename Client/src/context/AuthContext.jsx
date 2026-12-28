@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import * as authService from '../services/authService.js';
 import { setAccessToken, setAuthHandlers } from '../services/apiClient.js';
+import { clearEmbeddedCampusConnectSession } from '../pages/CampusConnectPage.jsx';
 
 export const AuthContext = createContext(null);
 
@@ -63,7 +64,7 @@ export function AuthProvider({ children }) {
   async function logout() {
     sessionVersionRef.current += 1;
     try {
-      await authService.logout();
+      await Promise.allSettled([authService.logout(), clearEmbeddedCampusConnectSession()]);
     } finally {
       setAccessToken(null);
       setUser(null);

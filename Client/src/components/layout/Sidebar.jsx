@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Layers,
   LayoutDashboard,
+  MessageSquare,
   Receipt,
   ShieldCheck,
   UserCheck,
@@ -24,6 +25,7 @@ import {
   ACTIVE_ROLES,
   getAcademicNavItemsForRole,
   getAdminNavItemsForRole,
+  getCommunicationNavItemsForRole,
   getCoreNavItemsForRole,
   getDocumentNavItemsForRole,
   getFinanceNavItemsForRole,
@@ -48,6 +50,7 @@ const ICON_MAP = {
   fees: Receipt,
   documents: FileText,
   notifications: Bell,
+  campusconnect: MessageSquare,
   users: UserCog,
   auditLogs: ShieldCheck
 };
@@ -82,6 +85,7 @@ export function Sidebar({ role, roleLabel, mobileOpen = false, onNavigate }) {
   const financeItems = getFinanceNavItemsForRole(role);
   const documentItems = getDocumentNavItemsForRole(role);
   const notificationItems = getNotificationNavItemsForRole(role);
+  const communicationItems = getCommunicationNavItemsForRole(role);
   const adminItems = getAdminNavItemsForRole(role);
 
   const profileAtTop = role === 'student';
@@ -145,6 +149,8 @@ export function Sidebar({ role, roleLabel, mobileOpen = false, onNavigate }) {
         )}
 
         {renderNavSection(null, notificationItems, onNavigate)}
+
+        {renderNavSection(null, communicationItems, onNavigate)}
 
         {renderNavSection('Administration', adminItems, onNavigate)}
 

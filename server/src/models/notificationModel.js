@@ -5,7 +5,12 @@ export const NOTIFICATION_TYPES = [
   'attendance_shortage',
   'parent_verification',
   'fee_invoice_created',
-  'fee_waiver_applied'
+  'fee_waiver_applied',
+  'cc_direct_message',
+  'cc_group_message',
+  'cc_group_invitation',
+  'cc_incoming_call',
+  'cc_missed_call'
 ];
 
 const notificationSchema = new mongoose.Schema(

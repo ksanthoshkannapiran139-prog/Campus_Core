@@ -21,6 +21,7 @@ import { AcademicCalendarPage } from './pages/academic/AcademicCalendarPage.jsx'
 import { ProfilePage } from './pages/ProfilePage.jsx';
 import { DocumentsPage } from './pages/DocumentsPage.jsx';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { CampusConnectPage } from './pages/CampusConnectPage.jsx';
 import { UsersPage } from './pages/core/UsersPage.jsx';
 import { AuditLogsPage } from './pages/core/AuditLogsPage.jsx';
 import { FeesPage } from './pages/finance/FeesPage.jsx';
@@ -29,6 +30,7 @@ import { RoleDashboard } from './routes/RoleDashboard.jsx';
 import {
   ACADEMIC_ROUTE_ROLES,
   ADMIN_ROUTE_ROLES,
+  COMMUNICATION_ROUTE_ROLES,
   CORE_ROUTE_ROLES,
   DOCUMENT_ROUTE_ROLES,
   FINANCE_ROUTE_ROLES,
@@ -117,6 +119,10 @@ export default function App() {
 
             <Route element={<ProtectedRoute roles={NOTIFICATION_ROUTE_ROLES.notifications} />}>
               <Route path="/notifications" element={<NotificationsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={COMMUNICATION_ROUTE_ROLES.campusconnect} />}>
+              <Route path="/campusconnect" element={<CampusConnectPage />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={ADMIN_ROUTE_ROLES.users} />}>

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   changePassword,
   getProfile,
+  issueCampusConnectHandoff,
   login,
   logout,
   refresh,
@@ -24,5 +25,6 @@ router.post('/logout', logout);
 router.get('/profile', authenticate, getProfile);
 router.patch('/profile', authenticate, validateRequest(updateProfileSchema), updateProfile);
 router.post('/change-password', authenticate, validateRequest(changePasswordSchema), changePassword);
+router.post('/campusconnect-handoff', authenticate, issueCampusConnectHandoff);
 
 export default router;

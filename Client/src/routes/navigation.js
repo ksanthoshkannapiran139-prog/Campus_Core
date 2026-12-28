@@ -32,6 +32,10 @@ export const NOTIFICATION_ROUTE_ROLES = {
   notifications: ['super_admin', 'admin', 'hod', 'staff', 'student', 'parent']
 };
 
+export const COMMUNICATION_ROUTE_ROLES = {
+  campusconnect: ACTIVE_ROLES
+};
+
 export const ADMIN_ROUTE_ROLES = {
   users: ['super_admin', 'admin'],
   auditLogs: ['super_admin', 'admin'],
@@ -167,6 +171,15 @@ const NOTIFICATION_NAV_ITEMS = [
   }
 ];
 
+const COMMUNICATION_NAV_ITEMS = [
+  {
+    key: 'campusconnect',
+    label: 'CampusConnect',
+    to: '/campusconnect',
+    roles: ACTIVE_ROLES
+  }
+];
+
 const ADMIN_NAV_ITEMS = [
   { key: 'users', label: 'User Management', to: '/admin/users', roles: ['super_admin'] },
   { key: 'auditLogs', label: 'Audit Logs', to: '/admin/audit-logs', roles: ['super_admin'] }
@@ -200,6 +213,10 @@ export function getDocumentNavItemsForRole(role) {
 
 export function getNotificationNavItemsForRole(role) {
   return mapItemsForRole(NOTIFICATION_NAV_ITEMS, role);
+}
+
+export function getCommunicationNavItemsForRole(role) {
+  return mapItemsForRole(COMMUNICATION_NAV_ITEMS, role);
 }
 
 export function getAdminNavItemsForRole(role) {

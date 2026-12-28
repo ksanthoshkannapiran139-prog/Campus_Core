@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { User, USER_ROLES } from '../models/userModel.js';
 import { RefreshToken } from '../models/refreshTokenModel.js';
+import { CcAuthHandoff } from '../models/ccAuthHandoffModel.js';
 import { AppError } from '../utils/appError.js';
 import { createAccessToken, createRefreshToken, hashToken } from '../utils/tokenUtils.js';
 import { recordAuditLog } from './auditService.js';
@@ -220,4 +221,31 @@ export async function changeOwnPassword(userId, { currentPassword, newPassword }
   });
 
   return { message: 'Password updated successfully' };
+}
+
+export async function createCampusConnectHandoff(user, req) {
+  if (!user?._id || !user.isActive || !USER_ROLES.includes(user.role)) {
+    throw new AppError('User account is not eligible for CampusConnect handoff', 403, 'FORBIDDEN');
+  }
+
+  const code = crypto.randomBytes(48).toString('hex');
+  const expiresAt = new Date(Date.now() + 60 * 1000);
+
+  await CcAuthHandoff.create({
+    codeHash: hashToken(code),
+    user: user._id,
+    expiresAt
+  });
+
+  await recordAuditLog({
+    actor: user,
+    action: 'campusconnect.handoff_issued',
+    entityType: 'User',
+    entityId: user._id.toString(),
+    summary: `Issued single-use CampusConnect SSO handoff for ${user.email}`,
+    status: 'success',
+    req
+  });
+
+  return { code, expiresInSeconds: 60 };
 }

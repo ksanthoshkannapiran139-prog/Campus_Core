@@ -4,6 +4,7 @@ import { Bell, CheckCheck, RefreshCw, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
   ACADEMIC_ROUTE_ROLES,
+  ACTIVE_ROLES,
   CORE_ROUTE_ROLES,
   FINANCE_ROUTE_ROLES
 } from '../../routes/navigation.js';
@@ -14,7 +15,8 @@ const ROUTE_ROLE_MAP = {
   '/academic/results': ACADEMIC_ROUTE_ROLES.results,
   '/academic/attendance': ACADEMIC_ROUTE_ROLES.attendance,
   '/core/parents': CORE_ROUTE_ROLES.parents,
-  '/finance/fees': FINANCE_ROUTE_ROLES.fees
+  '/finance/fees': FINANCE_ROUTE_ROLES.fees,
+  '/campusconnect': ACTIVE_ROLES
 };
 
 export function resolveNotificationTarget(notification, role) {

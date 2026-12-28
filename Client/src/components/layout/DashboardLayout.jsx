@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { CampusConnectRealtimeProvider } from '../../context/CampusConnectRealtimeContext.jsx';
 import { InstitutionalHeader } from './InstitutionalHeader.jsx';
 import { Sidebar } from './Sidebar.jsx';
 
@@ -31,31 +32,33 @@ export function DashboardLayout() {
   const roleLabel = roleLabels[user.role] || 'Campus Member';
 
   return (
-    <div className="dashboard-shell">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
-      <div
-        className={`sidebar-backdrop ${mobileOpen ? 'open' : ''}`}
-        onClick={() => setMobileOpen(false)}
-        aria-hidden="true"
-      />
-      <Sidebar
-        role={user.role}
-        roleLabel={roleLabel}
-        mobileOpen={mobileOpen}
-        onNavigate={() => setMobileOpen(false)}
-      />
-      <div className="dashboard-main">
-        <InstitutionalHeader
-          user={user}
+    <CampusConnectRealtimeProvider>
+      <div className="dashboard-shell">
+        <a className="skip-link" href="#main-content">Skip to main content</a>
+        <div
+          className={`sidebar-backdrop ${mobileOpen ? 'open' : ''}`}
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+        <Sidebar
+          role={user.role}
           roleLabel={roleLabel}
           mobileOpen={mobileOpen}
-          onToggleMobile={() => setMobileOpen((prev) => !prev)}
-          onLogout={logout}
+          onNavigate={() => setMobileOpen(false)}
         />
-        <main id="main-content" tabIndex={-1}>
-          <Outlet />
-        </main>
+        <div className="dashboard-main">
+          <InstitutionalHeader
+            user={user}
+            roleLabel={roleLabel}
+            mobileOpen={mobileOpen}
+            onToggleMobile={() => setMobileOpen((prev) => !prev)}
+            onLogout={logout}
+          />
+          <main id="main-content" tabIndex={-1}>
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </CampusConnectRealtimeProvider>
   );
 }

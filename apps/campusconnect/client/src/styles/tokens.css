@@ -1,0 +1,75 @@
+/* CampusConnect Midnight Blue Design Tokens */
+
+:root,
+.cc-root {
+  color-scheme: light;
+
+  --cc-brand-primary: #263B56;
+  --cc-brand-secondary: #334F73;
+  --cc-brand-accent: #7DA7E8;
+  --cc-brand-accent-soft: #A9C4EF;
+  --cc-brand-gold: #D3A64B;
+
+  --cc-bg: #F5F7FA;
+  --cc-surface: #FFFFFF;
+  --cc-surface-subtle: #EDF1F7;
+  --cc-surface-elevated: #FFFFFF;
+  --cc-hover: #EBF0F7;
+  --cc-active-row: #E3ECF8;
+
+  --cc-text-primary: #172033;
+  --cc-text-secondary: #526174;
+  --cc-text-inverse: #FFFFFF;
+
+  --cc-border: #DCE3EC;
+  --cc-border-strong: #C2CEE0;
+
+  --cc-msg-self-bg: #263B56;
+  --cc-msg-self-text: #FFFFFF;
+  --cc-msg-peer-bg: #FFFFFF;
+  --cc-msg-peer-text: #172033;
+
+  --cc-success: #16A34A;
+  --cc-warning: #D97706;
+  --cc-danger: #DC2626;
+  --cc-danger-soft: #FEE2E2;
+
+  --cc-shadow-sm: 0 2px 6px rgba(23, 32, 51, 0.06);
+  --cc-shadow-md: 0 10px 28px rgba(23, 32, 51, 0.12);
+  --cc-focus-ring: 0 0 0 3px rgba(125, 167, 232, 0.35);
+
+  --cc-radius-sm: 6px;
+  --cc-radius-md: 10px;
+  --cc-radius-lg: 14px;
+  --cc-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] .cc-root {
+  color-scheme: dark;
+
+  --cc-bg: #101827;
+  --cc-surface: #19263A;
+  --cc-surface-subtle: #141F30;
+  --cc-surface-elevated: #263B56;
+  --cc-hover: #21324B;
+  --cc-active-row: #263B56;
+
+  --cc-text-primary: #F1F5FB;
+  --cc-text-secondary: #B8C5D8;
+  --cc-text-inverse: #FFFFFF;
+
+  --cc-border: #33445D;
+  --cc-border-strong: #465B7A;
+
+  --cc-msg-self-bg: #334F73;
+  --cc-msg-self-text: #F1F5FB;
+  --cc-msg-peer-bg: #19263A;
+  --cc-msg-peer-text: #F1F5FB;
+
+  --cc-danger: #F87171;
+  --cc-danger-soft: rgba(220, 38, 38, 0.16);
+
+  --cc-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --cc-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.45);
+}

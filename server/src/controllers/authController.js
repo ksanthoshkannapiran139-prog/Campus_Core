@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   changeOwnPassword,
+  createCampusConnectHandoff,
   loginWithPassword,
   revokeRefreshToken,
   rotateRefreshToken,
@@ -79,5 +80,14 @@ export const changePassword = asyncHandler(async (req, res) => {
     success: true,
     message: outcome.message,
     data: null
+  });
+});
+
+export const issueCampusConnectHandoff = asyncHandler(async (req, res) => {
+  const handoff = await createCampusConnectHandoff(req.user, req);
+  res.status(201).json({
+    success: true,
+    message: 'CampusConnect SSO handoff created',
+    data: handoff
   });
 });
