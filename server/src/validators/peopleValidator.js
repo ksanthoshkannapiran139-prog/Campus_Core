@@ -44,6 +44,21 @@ export const createStaffSchema = z.object({
   })
 });
 
+export const attachStaffProfileSchema = z.object({
+  body: z.object({
+    userId: objectId,
+    employeeId: z.string().trim().min(2, 'Employee ID is required').max(30),
+    department: objectId,
+    designation: z.string().trim().min(2, 'Designation is required').max(100),
+    qualification: z.string().trim().max(150).optional(),
+    specialization: z.string().trim().max(150).optional(),
+    phone: z.string().trim().max(20).optional(),
+    joiningDate: z.coerce.date().optional(),
+    assignedSubjects: z.array(objectId).optional(),
+    employmentStatus: z.enum(EMPLOYMENT_STATUSES).default('active')
+  })
+});
+
 export const updateStaffSchema = z.object({
   params: z.object({ id: objectId }),
   body: z.object({
@@ -78,6 +93,22 @@ export const createStudentSchema = z.object({
     name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120),
     email: z.string().trim().email('A valid email address is required').max(254),
     password: initialPasswordSchema,
+    rollNumber: z.string().trim().min(2, 'Roll number is required').max(30),
+    admissionNumber: z.string().trim().min(2, 'Admission number is required').max(30),
+    section: objectId,
+    currentSemester: z.coerce.number().int().min(1).max(20).optional(),
+    dateOfBirth: z.coerce.date().optional(),
+    gender: z.enum(GENDERS).optional(),
+    phone: z.string().trim().max(20).optional(),
+    address: z.string().trim().max(300).optional(),
+    admissionDate: z.coerce.date().optional(),
+    academicStatus: z.enum(ACADEMIC_STATUSES).default('active')
+  })
+});
+
+export const attachStudentProfileSchema = z.object({
+  body: z.object({
+    userId: objectId,
     rollNumber: z.string().trim().min(2, 'Roll number is required').max(30),
     admissionNumber: z.string().trim().min(2, 'Admission number is required').max(30),
     section: objectId,

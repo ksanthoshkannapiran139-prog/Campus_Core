@@ -48,7 +48,7 @@ export function resolveSearchResultPath(item, role) {
   }
 }
 
-export function GlobalSearchBar() {
+export function GlobalSearchBar({ onResultSelect } = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -138,6 +138,7 @@ export function GlobalSearchBar() {
     const path = resolveSearchResultPath(item, user?.role);
     setIsOpen(false);
     setActiveIndex(-1);
+    onResultSelect?.();
     navigate(path);
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, LogOut, Menu, Moon, Sun, UserCheck } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Moon, Search, Sun, UserCheck, X } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { GlobalSearchBar } from './GlobalSearchBar.jsx';
 import { NotificationCenter } from './NotificationCenter.jsx';
@@ -9,11 +9,13 @@ export function InstitutionalHeader({
   user,
   roleLabel,
   mobileOpen,
+  menuButtonRef,
   onToggleMobile,
   onLogout
 }) {
   const { isDark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -25,6 +27,7 @@ export function InstitutionalHeader({
     function handleKey(event) {
       if (event.key === 'Escape') {
         setMenuOpen(false);
+        setMobileSearchOpen(false);
       }
     }
     document.addEventListener('mousedown', handleOutside);
@@ -45,9 +48,10 @@ export function InstitutionalHeader({
         <span className="institutional-utility-meta">{roleLabel} Portal</span>
       </div>
 
-      <header className="topbar">
+      <header className={`topbar ${mobileSearchOpen ? 'mobile-search-open' : ''}`}>
         <div className="topbar-left">
           <button
+            ref={menuButtonRef}
             type="button"
             className="mobile-menu-button"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -55,12 +59,33 @@ export function InstitutionalHeader({
             aria-controls="campuscore-sidebar"
             onClick={onToggleMobile}
           >
-            <Menu size={19} />
+            <Menu size={20} aria-hidden="true" />
           </button>
-          <GlobalSearchBar />
+
+          <Link to="/dashboard" className="topbar-brand" aria-label="CampusCore Dashboard">
+            <span className="topbar-brand-mark" aria-hidden="true">C</span>
+            <span className="topbar-brand-text">
+              <strong>CampusCore</strong>
+              <span>{roleLabel}</span>
+            </span>
+          </Link>
+        </div>
+
+        <div className="topbar-search-slot">
+          <GlobalSearchBar onResultSelect={() => setMobileSearchOpen(false)} />
         </div>
 
         <div className="topbar-actions">
+          <button
+            type="button"
+            className="icon-button mobile-search-toggle"
+            aria-label={mobileSearchOpen ? 'Close search bar' : 'Open search bar'}
+            aria-expanded={mobileSearchOpen}
+            onClick={() => setMobileSearchOpen((prev) => !prev)}
+          >
+            {mobileSearchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+          </button>
+
           <button
             type="button"
             className="icon-button"
@@ -79,6 +104,7 @@ export function InstitutionalHeader({
               className="profile-trigger"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
+              aria-label={`Account menu for ${user?.name || 'User'}`}
               onClick={() => setMenuOpen((prev) => !prev)}
             >
               <div className="user-avatar" aria-hidden="true">
@@ -88,7 +114,7 @@ export function InstitutionalHeader({
                 <strong>{user?.name || 'User'}</strong>
                 <span>{roleLabel}</span>
               </div>
-              <ChevronDown size={15} style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+              <ChevronDown size={15} className="profile-trigger-chevron" aria-hidden="true" />
             </button>
 
             {menuOpen && (
@@ -104,7 +130,7 @@ export function InstitutionalHeader({
                   className="row-menu-item"
                   onClick={() => setMenuOpen(false)}
                 >
-                  <UserCheck size={15} />
+                  <UserCheck size={15} aria-hidden="true" />
                   <span>My Profile</span>
                 </Link>
                 <div className="row-menu-divider" />
@@ -117,7 +143,7 @@ export function InstitutionalHeader({
                     onLogout();
                   }}
                 >
-                  <LogOut size={15} />
+                  <LogOut size={15} aria-hidden="true" />
                   <span>Sign out</span>
                 </button>
               </div>

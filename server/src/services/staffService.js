@@ -12,6 +12,7 @@ import {
   rethrowDuplicateError
 } from '../utils/mongooseUtils.js';
 import { getAcademicScope, getHodDepartmentId, getStaffProfileForUser } from '../utils/scopeUtils.js';
+import { recordAuditLog } from './auditService.js';
 import { createUserWithProfile } from './userOnboardingService.js';
 import { createStaffSchema } from '../validators/peopleValidator.js';
 
@@ -153,6 +154,65 @@ export async function createStaff(payload) {
       }
     }
   );
+
+  return Staff.findById(profile._id).populate(STAFF_POPULATE);
+}
+
+export async function attachStaffProfile(payload, actor = null, req = null) {
+  const user = await findOrFail(User, payload.userId, 'User');
+  if (!['staff', 'hod'].includes(user.role)) {
+    throw new AppError(
+      `Cannot attach a staff profile to user with role '${user.role}'`,
+      400,
+      'VALIDATION_ERROR'
+    );
+  }
+
+  const existingProfile = await Staff.exists({ user: user._id });
+  if (existingProfile) {
+    throw new AppError('A staff profile already exists for this user', 409, 'DUPLICATE_RESOURCE');
+  }
+
+  await findOrFail(Department, payload.department, 'Department');
+  await validateAssignedSubjects(payload.assignedSubjects, payload.department);
+
+  const normalizedEmployeeId = payload.employeeId.toUpperCase();
+  const existingEmp = await Staff.exists({ employeeId: normalizedEmployeeId });
+  if (existingEmp) {
+    throw new AppError('A staff member with this employee ID already exists', 409, 'DUPLICATE_RESOURCE');
+  }
+
+  let profile;
+  try {
+    profile = await Staff.create({
+      user: user._id,
+      employeeId: normalizedEmployeeId,
+      department: payload.department,
+      designation: payload.designation,
+      qualification: payload.qualification || '',
+      specialization: payload.specialization || '',
+      phone: payload.phone || '',
+      joiningDate: payload.joiningDate || null,
+      assignedSubjects: payload.assignedSubjects || [],
+      employmentStatus: payload.employmentStatus || 'active'
+    });
+  } catch (error) {
+    rethrowDuplicateError(error, 'A staff profile already exists for this user or employee ID');
+  }
+
+  await recordAuditLog({
+    actor,
+    action: 'staff.profile_attach',
+    entityType: 'Staff',
+    entityId: profile._id.toString(),
+    summary: `Attached ${user.role} staff profile ${normalizedEmployeeId} to ${user.email}`,
+    metadata: {
+      userId: user._id.toString(),
+      employeeId: normalizedEmployeeId,
+      departmentId: payload.department.toString()
+    },
+    req
+  });
 
   return Staff.findById(profile._id).populate(STAFF_POPULATE);
 }

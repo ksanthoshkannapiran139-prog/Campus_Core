@@ -26,7 +26,8 @@ registerHooks({
 const { AuthContext } = await import('../src/context/AuthContext.jsx');
 const { ThemeProvider } = await import('../src/context/ThemeContext.jsx');
 const { InstitutionalHeader } = await import('../src/components/layout/InstitutionalHeader.jsx');
-const { Sidebar } = await import('../src/components/layout/Sidebar.jsx');
+const { ResponsiveSidebar, Sidebar } = await import('../src/components/layout/Sidebar.jsx');
+const { DashboardLayout } = await import('../src/components/layout/DashboardLayout.jsx');
 const { Breadcrumbs } = await import('../src/components/common/Breadcrumbs.jsx');
 const { PageHeader } = await import('../src/components/common/PageHeader.jsx');
 const { MetricCard } = await import('../src/components/common/MetricCard.jsx');
@@ -36,27 +37,36 @@ const { ExcelImportModal } = await import('../src/components/common/ExcelImportM
 const { LoginPage } = await import('../src/pages/LoginPage.jsx');
 const { NotificationsPage } = await import('../src/pages/NotificationsPage.jsx');
 
-describe('CampusCore UI/UX Redesign (Green-Led Institutional System & Light/Dark Themes)', () => {
-  it('defines approved Light tokens untouched and deep forest-green Dark tokens + pre-paint FOUC guard', () => {
+describe('CampusCore UI/UX Redesign (Burgundy Luxe System & Light/Dark Themes)', () => {
+  it('defines Burgundy Luxe Light & Dark tokens across CampusCore & CampusConnect + pre-paint FOUC guard', () => {
     const tokensCss = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
-    assert.match(tokensCss, /--color-brand-primary:\s*#24563C/i);
-    assert.match(tokensCss, /--color-brand-secondary:\s*#397A52/i);
-    assert.match(tokensCss, /--color-brand-tint:\s*#EAF2EC/i);
-    assert.match(tokensCss, /--color-accent-gold:\s*#D3A64B/i);
+    assert.match(tokensCss, /--color-brand-primary:\s*#5B2333/i);
+    assert.match(tokensCss, /--bg-canvas:\s*#F7F0E8/i);
+    assert.match(tokensCss, /--color-accent-gold:\s*#C89B72/i);
+    assert.match(tokensCss, /--text-primary:\s*#30252A/i);
+    assert.match(tokensCss, /--bg-surface:\s*#FFFFFF/i);
     assert.match(tokensCss, /:root\[data-theme="dark"\]/);
-    assert.match(tokensCss, /--bg-canvas:\s*#101A14/i);
-    assert.match(tokensCss, /--bg-sidebar:\s*#122019/i);
-    assert.match(tokensCss, /--bg-topbar:\s*#16231B/i);
-    assert.match(tokensCss, /--bg-surface:\s*#1C2A21/i);
-    assert.match(tokensCss, /--bg-surface-elevated:\s*#233329/i);
-    assert.match(tokensCss, /--text-primary:\s*#F0F5F0/i);
-    assert.match(tokensCss, /--text-secondary:\s*#B7C8BB/i);
-    assert.match(tokensCss, /--text-muted:\s*#91A698/i);
-    assert.match(tokensCss, /--border-subtle:\s*#34483A/i);
+    assert.match(tokensCss, /--bg-canvas:\s*#161114/i);
+    assert.match(tokensCss, /--bg-sidebar:\s*#1D1619/i);
+    assert.match(tokensCss, /--bg-topbar:\s*#21191D/i);
+    assert.match(tokensCss, /--bg-surface:\s*#281F23/i);
+    assert.match(tokensCss, /--bg-surface-elevated:\s*#30252A/i);
+    assert.match(tokensCss, /--text-primary:\s*#F7F0E8/i);
+    assert.match(tokensCss, /--text-secondary:\s*#D4C5CA/i);
+    assert.match(tokensCss, /--text-muted:\s*#A9959C/i);
+    assert.match(tokensCss, /--border-subtle:\s*#3D2F35/i);
+
+    const ccTokensCss = readFileSync(new URL('../../apps/campusconnect/client/src/styles/tokens.css', import.meta.url), 'utf8');
+    assert.match(ccTokensCss, /--cc-brand-primary:\s*#5B2333/i);
+    assert.match(ccTokensCss, /--cc-bg:\s*#F7F0E8/i);
+    assert.match(ccTokensCss, /--cc-brand-accent:\s*#C89B72/i);
+    assert.match(ccTokensCss, /--cc-text-primary:\s*#30252A/i);
+    assert.match(ccTokensCss, /--cc-bg:\s*#161114/i);
 
     const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     assert.match(indexHtml, /campuscore-theme/);
     assert.match(indexHtml, /documentElement\.dataset\.theme/);
+    assert.match(indexHtml, /#5B2333/i);
 
     const indexCss = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8');
     assert.match(indexCss, /:-webkit-autofill/);
@@ -210,5 +220,71 @@ describe('CampusCore UI/UX Redesign (Green-Led Institutional System & Light/Dark
     );
     assert.match(notifPageHtml, /class="tab-bar"/);
     assert.match(notifPageHtml, /class="tab-button active"/);
+  });
+
+  it('implements reusable ResponsiveSidebar drawer, accessible hamburger/close controls, and eliminates icon-only collapse', () => {
+    assert.equal(Sidebar, ResponsiveSidebar);
+
+    const openDrawerHtml = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(ResponsiveSidebar, {
+          role: 'admin',
+          roleLabel: 'College Administrator',
+          mobileOpen: true,
+          onNavigate: () => {},
+          onClose: () => {}
+        })
+      )
+    );
+    assert.match(openDrawerHtml, /id="campuscore-sidebar"/);
+    assert.match(openDrawerHtml, /class="sidebar mobile-open"/);
+    assert.match(openDrawerHtml, /id="sidebar-close-btn"/);
+    assert.match(openDrawerHtml, /aria-label="Close navigation menu"/);
+    assert.match(openDrawerHtml, /aria-label="Primary navigation"/);
+
+    const headerHtml = renderToStaticMarkup(
+      React.createElement(
+        ThemeProvider,
+        { defaultTheme: 'light' },
+        React.createElement(
+          AuthContext.Provider,
+          {
+            value: {
+              user: { id: 'u1', name: 'Asha Menon', email: 'admin@campuscore.test', role: 'admin' },
+              loading: false
+            }
+          },
+          React.createElement(
+            MemoryRouter,
+            null,
+            React.createElement(InstitutionalHeader, {
+              user: { id: 'u1', name: 'Asha Menon', email: 'admin@campuscore.test', role: 'admin' },
+              roleLabel: 'College Administrator',
+              mobileOpen: true,
+              onToggleMobile: () => {},
+              onLogout: () => {}
+            })
+          )
+        )
+      )
+    );
+    assert.match(headerHtml, /class="mobile-menu-button"/);
+    assert.match(headerHtml, /aria-controls="campuscore-sidebar"/);
+    assert.match(headerHtml, /aria-expanded="true"/);
+    assert.match(headerHtml, /class="topbar-brand"/);
+    assert.match(headerHtml, /aria-label="Open search bar"/);
+
+    const layoutSrc = readFileSync(new URL('../src/components/layout/DashboardLayout.jsx', import.meta.url), 'utf8');
+    assert.match(layoutSrc, /document\.body\.style\.overflow\s*=\s*'hidden'/);
+    assert.match(layoutSrc, /event\.key === 'Escape'/);
+    assert.match(layoutSrc, /min-width:\s*1025px/);
+
+    const indexCss = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8');
+    assert.match(indexCss, /@media\s*\(max-width:\s*1024px\)/);
+    assert.match(indexCss, /@media\s*\(max-width:\s*767px\)/);
+    assert.doesNotMatch(indexCss, /var\(--sidebar-collapsed\)/);
+    assert.match(indexCss, /\.nav-item\s*\{\s*min-height:\s*44px/);
   });
 });

@@ -146,7 +146,7 @@
 
 :root[data-theme="dark"] .cc-badge-unread {
   background: var(--cc-brand-accent);
-  color: #101827;
+  color: #30252A;
 }
 
 /* Auth / Handoff Screen */
@@ -186,7 +186,9 @@
 /* 3-Pane Shell */
 .cc-root.cc-embedded {
   height: calc(100vh - 118px);
-  min-height: 560px;
+  height: calc(100dvh - 118px);
+  min-height: 520px;
+  max-width: 100%;
   border: 1px solid var(--cc-border);
   border-radius: var(--cc-radius-lg);
   overflow: hidden;
@@ -455,7 +457,7 @@
   padding: 6px 8px;
   margin-bottom: 6px;
   border-left: 3px solid var(--cc-brand-accent);
-  background: rgba(125, 167, 232, 0.12);
+  background: rgba(200, 155, 114, 0.16);
   border-radius: 4px;
   font-size: 0.78rem;
 }
@@ -474,6 +476,12 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
+  min-width: 0;
+}
+.cc-composer-row .cc-input,
+.cc-composer-row .cc-textarea {
+  min-width: 0;
+  flex: 1;
 }
 
 .cc-emoji-popover {
@@ -601,7 +609,7 @@
   width: 100%;
   max-height: 52vh;
   aspect-ratio: 16 / 9;
-  background: #0B1220;
+  background: #161114;
   border-radius: var(--cc-radius-md);
   overflow: hidden;
   display: flex;
@@ -617,9 +625,9 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #E2E8F0;
+  color: #F7F0E8;
   font-size: 0.88rem;
-  background: rgba(11, 18, 32, 0.78);
+  background: rgba(22, 17, 20, 0.82);
   pointer-events: none;
 }
 
@@ -638,7 +646,7 @@
   border-radius: 8px;
   border: 2px solid var(--cc-brand-accent);
   object-fit: cover;
-  background: #19263A;
+  background: #281F23;
   z-index: 2;
 }
 
@@ -665,15 +673,25 @@
 
 @media (max-width: 1120px) {
   .cc-shell {
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 280px minmax(0, 1fr);
   }
   .cc-right-panel {
     position: fixed;
     top: 0;
     right: 0;
-    width: 310px;
+    width: min(310px, 100vw);
     z-index: 45;
     box-shadow: var(--cc-shadow-md);
+  }
+}
+
+@media (max-width: 1024px) {
+  .cc-root.cc-embedded {
+    height: calc(100dvh - 100px);
+    min-height: 460px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
   }
 }
 
@@ -690,6 +708,22 @@
   }
   .cc-main.mobile-hidden {
     display: none;
+  }
+  .cc-chat-header {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cc-messages-scroll {
+    padding: 12px;
+  }
+  .cc-composer {
+    padding: 10px 12px;
+  }
+  .cc-emoji-popover {
+    left: 8px;
+    max-width: calc(100vw - 24px);
+    grid-template-columns: repeat(7, 32px);
   }
   .cc-msg-row {
     max-width: 88%;

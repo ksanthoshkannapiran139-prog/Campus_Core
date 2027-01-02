@@ -225,6 +225,71 @@ export async function createStudent(payload) {
   return Student.findById(profile._id).populate(STUDENT_POPULATE);
 }
 
+export async function attachStudentProfile(payload, actor = null, req = null) {
+  const user = await findOrFail(User, payload.userId, 'User');
+  if (user.role !== 'student') {
+    throw new AppError(
+      `Cannot attach a student profile to user with role '${user.role}'`,
+      400,
+      'VALIDATION_ERROR'
+    );
+  }
+
+  const existingProfile = await Student.exists({ user: user._id });
+  if (existingProfile) {
+    throw new AppError('A student profile already exists for this user', 409, 'DUPLICATE_RESOURCE');
+  }
+
+  const hierarchy = await resolveSectionHierarchy(payload.section, payload.currentSemester);
+  const rollNumber = payload.rollNumber.toUpperCase();
+  const admissionNumber = payload.admissionNumber.toUpperCase();
+
+  const duplicate = await Student.exists({
+    $or: [{ rollNumber }, { admissionNumber }]
+  });
+  if (duplicate) {
+    throw new AppError('A student with this roll number or admission number already exists', 409, 'DUPLICATE_RESOURCE');
+  }
+
+  let profile;
+  try {
+    profile = await Student.create({
+      user: user._id,
+      rollNumber,
+      admissionNumber,
+      ...hierarchy,
+      dateOfBirth: payload.dateOfBirth || null,
+      gender: payload.gender || '',
+      phone: payload.phone || '',
+      address: payload.address || '',
+      admissionDate: payload.admissionDate || null,
+      academicStatus: payload.academicStatus || 'active'
+    });
+  } catch (error) {
+    rethrowDuplicateError(
+      error,
+      'A student profile already exists for this user, roll number, or admission number'
+    );
+  }
+
+  await recordAuditLog({
+    actor,
+    action: 'student.profile_attach',
+    entityType: 'Student',
+    entityId: profile._id.toString(),
+    summary: `Attached student profile ${rollNumber} to ${user.email}`,
+    metadata: {
+      userId: user._id.toString(),
+      rollNumber,
+      admissionNumber,
+      sectionId: hierarchy.section.toString()
+    },
+    req
+  });
+
+  return Student.findById(profile._id).populate(STUDENT_POPULATE);
+}
+
 export async function updateStudent(id, payload, user) {
   const student = await findOrFail(Student, id, 'Student');
 

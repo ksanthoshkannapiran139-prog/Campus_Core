@@ -18,7 +18,8 @@ import {
   UserCheck,
   UserCog,
   Users,
-  UsersRound
+  UsersRound,
+  X
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import {
@@ -69,7 +70,7 @@ function renderNavSection(label, items, onNavigate) {
             onClick={onNavigate}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
           >
-            <Icon size={18} />
+            <Icon size={18} aria-hidden="true" />
             <span>{item.label}</span>
           </NavLink>
         );
@@ -78,7 +79,14 @@ function renderNavSection(label, items, onNavigate) {
   );
 }
 
-export function Sidebar({ role, roleLabel, mobileOpen = false, onNavigate }) {
+export function ResponsiveSidebar({
+  role,
+  roleLabel,
+  mobileOpen = false,
+  onNavigate,
+  onClose,
+  drawerRef
+}) {
   const isActiveRole = ACTIVE_ROLES.includes(role);
   const coreItems = getCoreNavItemsForRole(role);
   const academicItems = getAcademicNavItemsForRole(role);
@@ -91,24 +99,39 @@ export function Sidebar({ role, roleLabel, mobileOpen = false, onNavigate }) {
   const profileAtTop = role === 'student';
 
   return (
-    <aside id="campuscore-sidebar" className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`} aria-label="Sidebar">
+    <aside
+      ref={drawerRef}
+      id="campuscore-sidebar"
+      className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}
+      aria-label="Sidebar navigation"
+    >
       <div className="brand">
-        <div className="brand-mark" aria-hidden="true">C</div>
-        <div>
-          <strong>CampusCore</strong>
-          <span>College Management</span>
+        <div className="brand-identity">
+          <div className="brand-mark" aria-hidden="true">C</div>
+          <div>
+            <strong>CampusCore</strong>
+            <span>College Management</span>
+          </div>
         </div>
+        <button
+          id="sidebar-close-btn"
+          type="button"
+          className="sidebar-close-button"
+          aria-label="Close navigation menu"
+          onClick={onClose || onNavigate}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
       </div>
 
       <nav className="sidebar-nav" aria-label="Primary navigation">
         {isActiveRole && (
           <NavLink
             to="/dashboard"
-            end
             onClick={onNavigate}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
           >
-            <LayoutDashboard size={18} />
+            <LayoutDashboard size={18} aria-hidden="true" />
             <span>Dashboard</span>
           </NavLink>
         )}
@@ -119,7 +142,7 @@ export function Sidebar({ role, roleLabel, mobileOpen = false, onNavigate }) {
             onClick={onNavigate}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
           >
-            <UserCheck size={18} />
+            <UserCheck size={18} aria-hidden="true" />
             <span>My Profile</span>
           </NavLink>
         )}
@@ -160,7 +183,7 @@ export function Sidebar({ role, roleLabel, mobileOpen = false, onNavigate }) {
             onClick={onNavigate}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
           >
-            <UserCheck size={18} />
+            <UserCheck size={18} aria-hidden="true" />
             <span>My Profile</span>
           </NavLink>
         )}
@@ -172,3 +195,5 @@ export function Sidebar({ role, roleLabel, mobileOpen = false, onNavigate }) {
     </aside>
   );
 }
+
+export const Sidebar = ResponsiveSidebar;

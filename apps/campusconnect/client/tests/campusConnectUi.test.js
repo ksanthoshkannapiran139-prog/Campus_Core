@@ -42,7 +42,7 @@ const {
   measureConnectionQuality
 } = await import('../src/utils/webrtcUtils.js');
 
-describe('CampusConnect Midnight Blue UI, Services & Call Overlay', () => {
+describe('CampusConnect Burgundy Luxe UI, Services & Call Overlay', () => {
   const origAdapter = apiClient.defaults.adapter;
 
   afterEach(() => {
@@ -50,17 +50,17 @@ describe('CampusConnect Midnight Blue UI, Services & Call Overlay', () => {
     setAccessToken(null);
   });
 
-  it('defines Midnight Blue Light and Dark theme tokens and FOUC pre-paint script', () => {
+  it('defines Burgundy Luxe Light and Dark theme tokens and FOUC pre-paint script', () => {
     const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
-    assert.match(tokens, /--cc-brand-primary:\s*#263B56/i);
-    assert.match(tokens, /--cc-brand-secondary:\s*#334F73/i);
-    assert.match(tokens, /--cc-brand-accent:\s*#7DA7E8/i);
-    assert.match(tokens, /--cc-brand-accent-soft:\s*#A9C4EF/i);
-    assert.match(tokens, /--cc-brand-gold:\s*#D3A64B/i);
-    assert.match(tokens, /--cc-bg:\s*#F5F7FA/i);
-    assert.match(tokens, /--cc-bg:\s*#101827/i);
-    assert.match(tokens, /--cc-surface:\s*#19263A/i);
-    assert.match(tokens, /--cc-border:\s*#33445D/i);
+    assert.match(tokens, /--cc-brand-primary:\s*#5B2333/i);
+    assert.match(tokens, /--cc-brand-secondary:\s*#7B364B/i);
+    assert.match(tokens, /--cc-brand-accent:\s*#C89B72/i);
+    assert.match(tokens, /--cc-brand-accent-soft:\s*#DFB895/i);
+    assert.match(tokens, /--cc-brand-gold:\s*#C89B72/i);
+    assert.match(tokens, /--cc-bg:\s*#F7F0E8/i);
+    assert.match(tokens, /--cc-bg:\s*#161114/i);
+    assert.match(tokens, /--cc-surface:\s*#281F23/i);
+    assert.match(tokens, /--cc-border:\s*#3D2F35/i);
 
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     assert.match(html, /campusconnect-theme/);

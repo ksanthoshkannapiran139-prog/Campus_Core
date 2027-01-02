@@ -469,4 +469,185 @@ describe('Step 2 People & Verified Mapping APIs (Staff, Student, Parent)', () =>
       assert.match(csvOut, /CS2501,ADM001,Alice,alice@campuscore\.test/);
     });
   });
+
+  it('attaches Staff and Student profiles to existing Users via admin-only endpoints', async () => {
+    const app = createApp();
+    const adminId = new mongoose.Types.ObjectId();
+    const hodId = new mongoose.Types.ObjectId();
+    const studentUserId = new mongoose.Types.ObjectId();
+    const deptId = new mongoose.Types.ObjectId();
+    const courseId = new mongoose.Types.ObjectId();
+    const batchId = new mongoose.Types.ObjectId();
+    const sectionId = new mongoose.Types.ObjectId();
+
+    const adminUser = { _id: adminId, name: 'Admin', email: 'admin@campuscore.test', role: 'admin', isActive: true };
+    const hodUser = { _id: hodId, name: 'HOD User', email: 'hod@campuscore.test', role: 'hod', isActive: true };
+    const studentUser = { _id: studentUserId, name: 'Student User', email: 'student@campuscore.test', role: 'student', isActive: true };
+
+    const users = new Map([
+      [adminId.toString(), adminUser],
+      [hodId.toString(), hodUser],
+      [studentUserId.toString(), studentUser]
+    ]);
+    const staffDocs = [];
+    const studentDocs = [];
+
+    stubMethod(User, 'findOne', ({ _id }) => ({
+      select: async () => users.get(_id) || null
+    }));
+    stubMethod(User, 'findById', async (id) => users.get(id?.toString()) || null);
+    stubMethod(Department, 'findById', async (id) =>
+      id?.toString() === deptId.toString() ? { _id: deptId, name: 'AIML', code: 'AIML' } : null
+    );
+    stubMethod(Course, 'findById', async (id) =>
+      id?.toString() === courseId.toString() ? { _id: courseId, name: 'B.Sc AIML', code: 'BSC-AIML', totalSemesters: 6 } : null
+    );
+    stubMethod(Section, 'findById', async (id) =>
+      id?.toString() === sectionId.toString()
+        ? { _id: sectionId, name: 'A', batch: batchId, course: courseId, department: deptId, semester: 1 }
+        : null
+    );
+
+    stubMethod(Staff, 'exists', async (query) => {
+      const hit = staffDocs.find((s) =>
+        (query.user && s.user.toString() === query.user.toString()) ||
+        (query.employeeId && s.employeeId === query.employeeId)
+      );
+      return hit ? { _id: hit._id } : null;
+    });
+    stubMethod(Staff, 'create', async (payload) => {
+      const doc = { _id: new mongoose.Types.ObjectId(), ...payload };
+      staffDocs.push(doc);
+      return doc;
+    });
+    stubMethod(Staff, 'findById', (id) => {
+      const found = staffDocs.find((s) => s._id.toString() === id.toString());
+      if (!found) return makeQueryChain(null);
+      const u = users.get(found.user.toString());
+      return makeQueryChain({
+        ...found,
+        user: { _id: u._id, name: u.name, email: u.email, role: u.role },
+        department: { _id: deptId, name: 'AIML', code: 'AIML' }
+      });
+    });
+
+    stubMethod(Student, 'exists', async (query) => {
+      const hit = studentDocs.find((s) =>
+        (query.user && s.user.toString() === query.user.toString()) ||
+        (query.$or && query.$or.some((q) => (q.rollNumber && q.rollNumber === s.rollNumber) || (q.admissionNumber && q.admissionNumber === s.admissionNumber)))
+      );
+      return hit ? { _id: hit._id } : null;
+    });
+    stubMethod(Student, 'create', async (payload) => {
+      const doc = { _id: new mongoose.Types.ObjectId(), ...payload };
+      studentDocs.push(doc);
+      return doc;
+    });
+    stubMethod(Student, 'findById', (id) => {
+      const found = studentDocs.find((s) => s._id.toString() === id.toString());
+      if (!found) return makeQueryChain(null);
+      const u = users.get(found.user.toString());
+      return makeQueryChain({
+        ...found,
+        user: { _id: u._id, name: u.name, email: u.email, role: u.role },
+        department: { _id: deptId, name: 'AIML', code: 'AIML' },
+        course: { _id: courseId, name: 'B.Sc AIML', code: 'BSC-AIML', totalSemesters: 6 },
+        batch: { _id: batchId, name: '2026-2029', startYear: 2026, endYear: 2029 },
+        section: { _id: sectionId, name: 'A', semester: 1 }
+      });
+    });
+
+    const adminToken = createAccessToken(adminUser);
+    const hodToken = createAccessToken(hodUser);
+
+    await withServer(app, async (baseUrl) => {
+      // Non-admin blocked
+      const forbiddenStaff = await fetch(`${baseUrl}/api/staff/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${hodToken}` },
+        body: JSON.stringify({
+          userId: hodId.toString(),
+          employeeId: 'EMP-AIML-001',
+          department: deptId.toString(),
+          designation: 'Professor & HOD'
+        })
+      });
+      assert.equal(forbiddenStaff.status, 403);
+
+      // Role mismatch blocked
+      const wrongRoleStaff = await fetch(`${baseUrl}/api/staff/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          userId: studentUserId.toString(),
+          employeeId: 'EMP-AIML-001',
+          department: deptId.toString(),
+          designation: 'Professor & HOD'
+        })
+      });
+      assert.equal(wrongRoleStaff.status, 400);
+
+      // Attach HOD staff profile
+      const attachStaffRes = await fetch(`${baseUrl}/api/staff/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          userId: hodId.toString(),
+          employeeId: 'EMP-AIML-001',
+          department: deptId.toString(),
+          designation: 'Professor & HOD'
+        })
+      });
+      assert.equal(attachStaffRes.status, 201);
+      const staffBody = await attachStaffRes.json();
+      assert.equal(staffBody.data.staff.employeeId, 'EMP-AIML-001');
+      assert.equal(staffBody.data.staff.user._id, hodId.toString());
+
+      // Duplicate staff attach blocked
+      const dupStaffRes = await fetch(`${baseUrl}/api/staff/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          userId: hodId.toString(),
+          employeeId: 'EMP-AIML-099',
+          department: deptId.toString(),
+          designation: 'Professor & HOD'
+        })
+      });
+      assert.equal(dupStaffRes.status, 409);
+
+      // Role mismatch for student attach
+      const wrongRoleStudent = await fetch(`${baseUrl}/api/students/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          userId: hodId.toString(),
+          rollNumber: 'AIML26-001',
+          admissionNumber: 'ADM-AIML-001',
+          section: sectionId.toString(),
+          currentSemester: 1
+        })
+      });
+      assert.equal(wrongRoleStudent.status, 400);
+
+      // Attach student profile
+      const attachStuRes = await fetch(`${baseUrl}/api/students/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          userId: studentUserId.toString(),
+          rollNumber: 'AIML26-001',
+          admissionNumber: 'ADM-AIML-001',
+          section: sectionId.toString(),
+          currentSemester: 1,
+          academicStatus: 'active'
+        })
+      });
+      assert.equal(attachStuRes.status, 201);
+      const stuBody = await attachStuRes.json();
+      assert.equal(stuBody.data.student.rollNumber, 'AIML26-001');
+      assert.equal(stuBody.data.student.department._id, deptId.toString());
+      assert.equal(stuBody.data.student.course._id, courseId.toString());
+    });
+  });
 });

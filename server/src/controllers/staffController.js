@@ -1,4 +1,5 @@
 import {
+  attachStaffProfile,
   createStaff,
   exportStaffCsv,
   getMyStaffProfile,
@@ -43,6 +44,15 @@ export const staffController = {
     res.status(201).json({
       success: true,
       message: 'Staff member created',
+      data: { staff }
+    });
+  }),
+
+  attach: asyncHandler(async (req, res) => {
+    const staff = await attachStaffProfile(req.validated.body, req.user, req);
+    res.status(201).json({
+      success: true,
+      message: 'Staff profile attached to existing user',
       data: { staff }
     });
   }),

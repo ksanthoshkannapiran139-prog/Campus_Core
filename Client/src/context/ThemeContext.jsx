@@ -26,7 +26,7 @@ export function ThemeProvider({ children, defaultTheme }) {
     document.documentElement.style.colorScheme = theme;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#16231B' : '#24563C');
+      metaTheme.setAttribute('content', theme === 'dark' ? '#21191D' : '#5B2333');
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, theme);

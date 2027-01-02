@@ -1,4 +1,5 @@
 import {
+  attachStudentProfile,
   confirmStudentExcelImport,
   createStudent,
   exportStudentsCsv,
@@ -46,6 +47,15 @@ export const studentController = {
     res.status(201).json({
       success: true,
       message: 'Student created',
+      data: { student }
+    });
+  }),
+
+  attach: asyncHandler(async (req, res) => {
+    const student = await attachStudentProfile(req.validated.body, req.user, req);
+    res.status(201).json({
+      success: true,
+      message: 'Student profile attached to existing user',
       data: { student }
     });
   }),
