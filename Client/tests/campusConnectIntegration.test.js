@@ -224,5 +224,15 @@ describe('CampusCore ↔ CampusConnect Same-Origin Dashboard & Auth Integration'
     assert.match(rtCtxSrc, /call:incoming:ack/);
     assert.match(rtCtxSrc, /acquireSharedCampusConnectSocket/);
     assert.match(rtCtxSrc, /CallOverlay/);
+
+    const vercelConfig = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+    assert.deepEqual(vercelConfig.rewrites, [{ source: '/(.*)', destination: '/index.html' }]);
+
+    const envProd = readFileSync(new URL('../.env.production', import.meta.url), 'utf8');
+    assert.match(envProd, /VITE_API_URL=https:\/\/campus-core-pd8c\.onrender\.com\/api/);
+    assert.match(envProd, /VITE_CC_API_BASE=https:\/\/campus-core-1\.onrender\.com\/api/);
+    assert.match(envProd, /VITE_CC_SAME_ORIGIN_SOCKET_URL=https:\/\/campus-core-1\.onrender\.com/);
+    assert.match(envProd, /VITE_CC_SOCKET_PATH=\/socket\.io/);
+    assert.doesNotMatch(envProd, /MONGO_URI|JWT_|TURN_CREDENTIAL|SECRET/);
   });
 });

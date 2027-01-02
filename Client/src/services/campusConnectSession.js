@@ -20,10 +20,14 @@ export const DEFAULT_CC_PREFERENCES = {
 const embeddedBootPromises = new Map();
 
 export function configureSameOriginCampusConnectTransport() {
-  setCcApiBaseUrl(import.meta.env?.VITE_CC_API_BASE || '/campusconnect/api');
+  const apiBase = (import.meta.env?.VITE_CC_API_BASE || '/campusconnect/api').trim().replace(/\/+$/, '');
+  const socketUrl = (import.meta.env?.VITE_CC_SAME_ORIGIN_SOCKET_URL || '').trim().replace(/\/+$/, '');
+  const socketPath = (import.meta.env?.VITE_CC_SOCKET_PATH || '/campusconnect/socket.io').trim() || '/campusconnect/socket.io';
+
+  setCcApiBaseUrl(apiBase || '/campusconnect/api');
   configureSocketTransport({
-    url: import.meta.env?.VITE_CC_SAME_ORIGIN_SOCKET_URL || '',
-    path: import.meta.env?.VITE_CC_SOCKET_PATH || '/campusconnect/socket.io'
+    url: socketUrl,
+    path: socketPath
   });
 }
 
