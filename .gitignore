@@ -7,5 +7,7 @@ dist/
 build/
 .DS_Store
 *.log
-server/storage/
-storage/
+/storage/
+/server/storage/
+/apps/campusconnect/server/storage/
+storage/private/
